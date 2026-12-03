@@ -1,0 +1,248 @@
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  color: #E3EEE7;
+  background: #101A16;
+  --paper: #101A16;
+  --text: #E3EEE7;
+  --muted: #A0B1A7;
+  --line: #2A3D33;
+  --white: #192720;
+  --shadow: 0 8px 24px rgba(0, 0, 0, .18);
+}
+
+:root[data-theme='dark'] body {
+  color: #E3EEE7;
+  background: #101A16;
+}
+
+:root[data-theme='dark'] .main-area {
+  color: #E3EEE7;
+}
+
+:root[data-theme='dark'] .main-area * {
+  border-color: #2A3D33;
+}
+
+:root[data-theme='dark'] .panel, :root[data-theme='dark'] .modal-card, :root[data-theme='dark'] .profile-card {
+  background: #192720;
+}
+
+:root[data-theme='dark'] .month-select, :root[data-theme='dark'] .subtle-select, :root[data-theme='dark'] .select-control, :root[data-theme='dark'] .search-control, :root[data-theme='dark'] .settings-select, :root[data-theme='dark'] .icon-button, :root[data-theme='dark'] .chat-composer, :root[data-theme='dark'] .input-with-prefix, :root[data-theme='dark'] .full-select, :root[data-theme='dark'] .modal-form input, :root[data-theme='dark'] .modal-form select {
+  color: #DCE9E1;
+  background-color: #142019;
+}
+
+:root[data-theme='dark'] .month-select select, :root[data-theme='dark'] .select-control select, :root[data-theme='dark'] .search-control input, :root[data-theme='dark'] .chat-composer input, :root[data-theme='dark'] .input-with-prefix input, :root[data-theme='dark'] .full-select, :root[data-theme='dark'] .modal-form input, :root[data-theme='dark'] .modal-form select {
+  color: #DCE9E1;
+}
+
+:root[data-theme='dark'] .page-header h1, :root[data-theme='dark'] .panel-heading h2, :root[data-theme='dark'] .table-heading-row h2, :root[data-theme='dark'] .settings-section h2, :root[data-theme='dark'] .section-title-row h2, :root[data-theme='dark'] .goal-card h3, :root[data-theme='dark'] .insight-panel h2, :root[data-theme='dark'] .simulator-advice h3, :root[data-theme='dark'] .modal-heading h2, :root[data-theme='dark'] .stat-card strong, :root[data-theme='dark'] .movement-total strong, :root[data-theme='dark'] .goal-row-heading strong, :root[data-theme='dark'] .goal-card-values strong, :root[data-theme='dark'] .allocation-total strong, :root[data-theme='dark'] .allocation-meta strong, :root[data-theme='dark'] .breakdown-row strong, :root[data-theme='dark'] .impact-numbers strong, :root[data-theme='dark'] .comparison-column strong, :root[data-theme='dark'] .profile-details strong, :root[data-theme='dark'] .setting-label strong, :root[data-theme='dark'] .assistant-identity strong, :root[data-theme='dark'] .transaction-name {
+  color: #E3EEE7;
+}
+
+:root[data-theme='dark'] .page-header p, :root[data-theme='dark'] .panel-heading p, :root[data-theme='dark'] .table-heading-row p, :root[data-theme='dark'] .eyebrow, :root[data-theme='dark'] .stat-label, :root[data-theme='dark'] .stat-helper, :root[data-theme='dark'] .date-cell, :root[data-theme='dark'] .goal-row-values, :root[data-theme='dark'] .goal-deadline, :root[data-theme='dark'] .goal-card-bottom, :root[data-theme='dark'] .goal-card-values span, :root[data-theme='dark'] .legend-list div, :root[data-theme='dark'] .movement-total div span, :root[data-theme='dark'] .allocation-meta div span, :root[data-theme='dark'] .breakdown-row, :root[data-theme='dark'] .breakdown-footnote, :root[data-theme='dark'] .impact-main > span:first-child, :root[data-theme='dark'] .comparison-column span, :root[data-theme='dark'] .field-label, :root[data-theme='dark'] .simulator-hint, :root[data-theme='dark'] .simulator-advice p, :root[data-theme='dark'] .settings-section-heading p, :root[data-theme='dark'] .profile-details span, :root[data-theme='dark'] .setting-label span:not(.setting-icon), :root[data-theme='dark'] .settings-footer, :root[data-theme='dark'] .modal-heading p, :root[data-theme='dark'] .assistant-identity > div:last-child span, :root[data-theme='dark'] .assistant-disclaimer, :root[data-theme='dark'] .main-footer {
+  color: #A0B1A7;
+}
+
+:root[data-theme='dark'] .stat-mint, :root[data-theme='dark'] .stat-green, :root[data-theme='dark'] .stat-soft {
+  background: linear-gradient(135deg, #1B3026, #20372B);
+}
+
+:root[data-theme='dark'] .stat-rose, :root[data-theme='dark'] .total-out {
+  background: linear-gradient(135deg, #382322, #30201F);
+}
+
+:root[data-theme='dark'] .total-in, :root[data-theme='dark'] .planning-note, :root[data-theme='dark'] .privacy-note, :root[data-theme='dark'] .simulator-banner, :root[data-theme='dark'] .simulator-advice, :root[data-theme='dark'] .insight-panel {
+  background: linear-gradient(130deg, #1B3026, #1B2922);
+}
+
+:root[data-theme='dark'] .distribution-panel .donut-chart::after {
+  background: #192720;
+  box-shadow: inset 0 0 0 1px #2A3D33;
+}
+
+:root[data-theme='dark'] .chart-gridline {
+  stroke: #2A3D33;
+}
+
+:root[data-theme='dark'] .allocation-total, :root[data-theme='dark'] .breakdown-footnote, :root[data-theme='dark'] .impact-footer, :root[data-theme='dark'] .profile-card, :root[data-theme='dark'] .table-scroll {
+  background-color: #142019;
+}
+
+:root[data-theme='dark'] .data-table th {
+  color: #A0B1A7;
+  background: #1E2D25;
+}
+
+:root[data-theme='dark'] .data-table td {
+  color: #D1DED6;
+}
+
+:root[data-theme='dark'] .data-table tbody tr:hover {
+  background: #1D2D24;
+}
+
+:root[data-theme='dark'] .chat-bubble {
+  color: #D1DED6;
+  background: #22342A;
+}
+
+:root[data-theme='dark'] .chat-user .chat-bubble {
+  color: #E0F5E8;
+  background: #20563D;
+}
+
+:root[data-theme='dark'] .assistant-avatar {
+  background: #20372B;
+}
+
+:root[data-theme='dark'] .assistant-face {
+  color: #C8E7D5;
+  background: #192720;
+}
+
+:root[data-theme='dark'] .assistant-local-label {
+  color: #B2C7B9;
+  background: #22342A;
+}
+
+:root[data-theme='dark'] .chat-user-avatar {
+  color: #D5EBDD;
+  background: #315542;
+}
+
+:root[data-theme='dark'] .suggestion-area {
+  border-color: #2A3D33;
+}
+
+:root[data-theme='dark'] .suggestion-area > span {
+  color: #A0B1A7;
+}
+
+:root[data-theme='dark'] .suggestion-chips button {
+  color: #BCE4CB;
+  border-color: #365342;
+  background: #1B2B22;
+}
+
+:root[data-theme='dark'] .suggestion-chips button:hover {
+  background: #254333;
+}
+
+:root[data-theme='dark'] .setting-icon, :root[data-theme='dark'] .goal-row-icon, :root[data-theme='dark'] .goal-large-icon, :root[data-theme='dark'] .banner-symbol, :root[data-theme='dark'] .advice-icon {
+  color: #8BD7AA;
+  background: #223B2D;
+}
+
+:root[data-theme='dark'] .new-goal-card {
+  color: #BCE4CB;
+  background: #17251E;
+}
+
+:root[data-theme='dark'] .new-goal-card:hover {
+  background: #20372A;
+}
+
+:root[data-theme='dark'] .new-goal-plus {
+  color: #A2E3BA;
+  background: #254333;
+}
+
+:root[data-theme='dark'] .new-goal-card > span:last-child, :root[data-theme='dark'] .planning-note p, :root[data-theme='dark'] .privacy-note p, :root[data-theme='dark'] .allocation-total span {
+  color: #A0B1A7;
+}
+
+:root[data-theme='dark'] .transaction-mark {
+  background: #223B2D;
+}
+
+:root[data-theme='dark'] .mark-out {
+  background: #402A27;
+}
+
+:root[data-theme='dark'] .icon-button {
+  color: #B8C9BF;
+}
+
+:root[data-theme='dark'] .chat-composer input::placeholder, :root[data-theme='dark'] .search-control input::placeholder {
+  color: #82968A;
+}
+
+:root[data-theme='dark'] .profile-button, :root[data-theme='dark'] .subtle-select, :root[data-theme='dark'] .legend-list strong, :root[data-theme='dark'] .goal-row-heading span, :root[data-theme='dark'] .impact-footer, :root[data-theme='dark'] .impact-footer strong {
+  color: #D1DED6;
+}
+
+:root[data-theme='dark'] .profile-caret {
+  color: #A0B1A7;
+}
+
+:root[data-theme='dark'] .button-outline {
+  color: #C8E5D2;
+  border-color: #3B5947;
+  background: #203328;
+}
+
+:root[data-theme='dark'] .button-outline:hover {
+  background: #294333;
+}
+
+:root[data-theme='dark'] .button-ghost {
+  color: #C1D0C7;
+  background: #22342A;
+}
+
+:root[data-theme='dark'] .status-chip, :root[data-theme='dark'] .live-chip {
+  color: #BCE4CB;
+  background: #223B2D;
+}
+
+:root[data-theme='dark'] .pill-green, :root[data-theme='dark'] .type-in, :root[data-theme='dark'] .priority-baixa {
+  color: #A4E2B9;
+  background: #234331;
+}
+
+:root[data-theme='dark'] .pill-blue {
+  color: #B7D9F3;
+  background: #223748;
+}
+
+:root[data-theme='dark'] .pill-orange {
+  color: #F1C89B;
+  background: #47341F;
+}
+
+:root[data-theme='dark'] .pill-purple {
+  color: #D2B9F0;
+  background: #392B49;
+}
+
+:root[data-theme='dark'] .pill-yellow, :root[data-theme='dark'] .priority-média {
+  color: #EBD294;
+  background: #43371F;
+}
+
+:root[data-theme='dark'] .pill-pink {
+  color: #E9BBD5;
+  background: #452D3B;
+}
+
+:root[data-theme='dark'] .pill-red, :root[data-theme='dark'] .type-out, :root[data-theme='dark'] .priority-alta {
+  color: #F0B7B4;
+  background: #482B2A;
+}
+
+:root[data-theme='dark'] .pill-teal {
+  color: #A8DDD8;
+  background: #213D3A;
+}
+
+:root[data-theme='dark'] .pill-gray {
+  color: #C3D0C8;
+  background: #2A3931;
+}
+
+:root[data-theme='dark'] .toast-message {
+  color: #C3EBD1;
+  border-color: #365342;
+  background: #1B3026;
+}

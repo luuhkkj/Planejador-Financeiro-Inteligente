@@ -1,0 +1,766 @@
+@media (max-width: 1220px) {
+  .main-area {
+    padding-right: 25px;
+    padding-left: 25px;
+  }
+
+  .sidebar {
+    width: 225px;
+  }
+
+  .main-area {
+    margin-left: 225px;
+  }
+
+  .overview-grid {
+    grid-template-columns: minmax(0, 1.2fr) minmax(280px, .9fr);
+  }
+
+  .filter-toolbar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .filter-toolbar .search-control {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 980px) {
+  .main-area {
+    margin-left: 205px;
+    padding-right: 20px;
+    padding-left: 20px;
+  }
+
+  .sidebar {
+    width: 205px;
+    padding-right: 13px;
+    padding-left: 13px;
+  }
+
+  .overview-grid, .bottom-grid, .planning-grid, .simulator-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .distribution-content {
+    min-height: 185px;
+  }
+
+  .chart-panel, .distribution-panel {
+    min-height: 260px;
+  }
+
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .goals-card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .goals-card-grid .new-goal-card {
+    min-height: 200px;
+  }
+}
+
+@media (max-width: 760px) {
+  .sidebar {
+    width: min(290px, 84vw);
+    transform: translateX(-105%);
+    transition: transform .25s ease;
+    box-shadow: 16px 0 45px rgba(8,27,22,.2);
+  }
+
+  .sidebar.sidebar-open {
+    transform: translateX(0);
+  }
+
+  .icon-button.sidebar-close {
+    display: inline-flex;
+    color: #E9F4ED;
+    border-color: rgba(255,255,255,.15);
+    background: rgba(255,255,255,.07);
+  }
+
+  .mobile-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 25;
+    display: block;
+    border: 0;
+    background: rgba(8, 27, 22, .38);
+  }
+
+  .main-area {
+    margin-left: 0;
+    padding: 0 18px 20px;
+  }
+
+  .page-header {
+    min-height: 110px;
+    align-items: flex-start;
+    padding: 22px 0 17px;
+  }
+
+  .header-title-wrap {
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .icon-button.menu-trigger {
+    display: inline-flex;
+    margin-top: 3px;
+    flex: 0 0 34px;
+  }
+
+  .page-header h1 {
+    font-size: 24px;
+  }
+
+  .page-header p {
+    max-width: 330px;
+    font-size: 11px;
+    line-height: 1.45;
+  }
+
+  .header-actions {
+    gap: 7px;
+  }
+
+  .header-actions .month-select {
+    display: none;
+  }
+
+  .profile-name, .profile-caret {
+    display: none;
+  }
+
+  .profile-button {
+    padding: 0;
+  }
+
+  .stats-grid {
+    gap: 10px;
+  }
+
+  .stat-card {
+    min-height: 118px;
+    padding: 13px;
+  }
+
+  .stat-card strong {
+    font-size: 17px;
+  }
+
+  .stat-helper {
+    font-size: 8px;
+  }
+
+  .page-content {
+    gap: 14px;
+  }
+
+  .chart-panel, .distribution-panel, .goals-summary-panel, .insight-panel, .recent-panel, .allocation-panel, .planning-breakdown, .planning-goals-panel, .simulator-controls, .simulator-impact, .settings-section {
+    padding: 16px;
+  }
+
+  .chart-panel {
+    min-height: 250px;
+  }
+
+  .distribution-panel {
+    min-height: 240px;
+  }
+
+  .bottom-grid {
+    gap: 12px;
+  }
+
+  .filter-toolbar {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .filter-toolbar .select-control:nth-child(3) {
+    display: flex;
+  }
+
+  .search-control {
+    grid-column: 1 / -1;
+  }
+
+  .movement-summary {
+    gap: 10px;
+  }
+
+  .movement-total {
+    min-height: 80px;
+    padding: 12px;
+    gap: 9px;
+  }
+
+  .movement-total-icon {
+    width: 32px;
+    height: 32px;
+  }
+
+  .movement-total strong {
+    font-size: 16px;
+  }
+
+  .planning-summary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .planning-summary .stat-card {
+    min-height: 104px;
+    padding: 12px 10px;
+  }
+
+  .planning-summary .stat-card strong {
+    font-size: 14px;
+  }
+
+  .planning-summary .stat-label {
+    font-size: 9px;
+  }
+
+  .goal-overview-card {
+    min-height: 155px;
+    padding: 22px;
+  }
+
+  .goal-overview-progress {
+    width: 145px;
+    flex-basis: 145px;
+  }
+
+  .goal-overview-number {
+    font-size: 29px;
+  }
+
+  .goals-card-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .goal-card {
+    padding: 15px;
+  }
+
+  .goal-card-top {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .goal-card-values {
+    margin-top: 16px;
+  }
+
+  .goal-card-values strong {
+    font-size: 17px;
+  }
+
+  .assistant-shell {
+    min-height: min(560px, calc(100vh - 180px));
+    padding: 0 15px 13px;
+  }
+
+  .chat-messages {
+    max-height: calc(100vh - 360px);
+  }
+}
+
+@media (max-width: 520px) {
+  .main-area {
+    padding-right: 13px;
+    padding-left: 13px;
+  }
+
+  .page-header {
+    gap: 7px;
+    min-height: 103px;
+  }
+
+  .page-header h1 {
+    font-size: 22px;
+    letter-spacing: -.8px;
+  }
+
+  .page-header p {
+    max-width: 245px;
+    font-size: 10px;
+  }
+
+  .eyebrow {
+    font-size: 8px;
+  }
+
+  .header-title-wrap {
+    gap: 8px;
+  }
+
+  .menu-trigger {
+    width: 31px;
+    height: 31px;
+    flex-basis: 31px;
+  }
+
+  .avatar-small {
+    width: 30px;
+    height: 30px;
+  }
+
+  .stats-grid {
+    gap: 8px;
+  }
+
+  .stat-card {
+    min-height: 108px;
+    padding: 11px;
+    border-radius: 12px;
+  }
+
+  .stat-card-top {
+    margin-bottom: 8px;
+  }
+
+  .stat-icon {
+    width: 27px;
+    height: 27px;
+    border-radius: 8px;
+  }
+
+  .stat-icon .icon-slot {
+    width: 15px;
+    height: 15px;
+  }
+
+  .stat-label {
+    font-size: 9px;
+  }
+
+  .stat-card strong {
+    font-size: 15px;
+    letter-spacing: -.4px;
+  }
+
+  .stat-helper {
+    display: none;
+  }
+
+  .panel-heading h2 {
+    font-size: 13px;
+  }
+
+  .panel-heading p {
+    font-size: 9px;
+  }
+
+  .chart-panel, .distribution-panel {
+    padding: 14px 12px;
+  }
+
+  .subtle-select {
+    font-size: 8px;
+  }
+
+  .trend-chart {
+    height: 175px;
+  }
+
+  .chart-y-labels {
+    width: 39px;
+    font-size: 8px;
+  }
+
+  .chart-main svg {
+    height: 151px;
+  }
+
+  .distribution-content {
+    gap: 12px;
+    padding: 12px 0 0;
+  }
+
+  .donut-chart {
+    width: 122px;
+    height: 122px;
+    flex-basis: 122px;
+  }
+
+  .donut-chart::after {
+    inset: 25px;
+  }
+
+  .legend-list {
+    min-width: 115px;
+    gap: 11px;
+  }
+
+  .legend-list div {
+    gap: 6px;
+    font-size: 9px;
+  }
+
+  .legend-list strong {
+    font-size: 9px;
+  }
+
+  .goals-summary-panel, .insight-panel {
+    padding: 14px;
+  }
+
+  .goal-progress-row {
+    gap: 8px;
+  }
+
+  .goal-row-heading strong {
+    font-size: 9px;
+  }
+
+  .goal-row-values {
+    font-size: 8px;
+  }
+
+  .goal-row-icon {
+    width: 28px;
+    height: 28px;
+    flex-basis: 28px;
+  }
+
+  .insight-panel {
+    gap: 9px;
+  }
+
+  .insight-icon {
+    width: 32px;
+    height: 32px;
+    flex-basis: 32px;
+  }
+
+  .insight-panel h2 {
+    font-size: 12px;
+  }
+
+  .insight-panel p {
+    font-size: 9px;
+  }
+
+  .recent-panel {
+    padding: 14px 12px 3px;
+  }
+
+  .recent-panel .panel-heading {
+    align-items: center;
+  }
+
+  .recent-panel .data-table th, .recent-panel .data-table td {
+    padding: 10px 8px;
+  }
+
+  .movement-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .movement-total {
+    min-height: 73px;
+  }
+
+  .movement-total strong {
+    font-size: 18px;
+  }
+
+  .movements-panel {
+    padding: 13px 11px 5px;
+  }
+
+  .filter-toolbar {
+    gap: 7px;
+  }
+
+  .select-control, .search-control {
+    height: 37px;
+    padding: 0 8px;
+  }
+
+  .select-control select, .search-control input {
+    font-size: 9px;
+  }
+
+  .data-table th {
+    font-size: 8px;
+  }
+
+  .data-table td {
+    padding: 10px 8px;
+    font-size: 9px;
+  }
+
+  .category-pill, .type-pill {
+    font-size: 8px;
+    padding: 4px 6px;
+  }
+
+  .transaction-name {
+    gap: 6px;
+  }
+
+  .transaction-mark {
+    width: 19px;
+    height: 19px;
+  }
+
+  .transaction-mark::after {
+    left: 6px;
+    top: 5px;
+  }
+
+  .planning-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .planning-summary .stat-card {
+    min-height: 82px;
+    padding: 12px;
+  }
+
+  .planning-summary .stat-card-top {
+    float: left;
+    margin: 0 10px 0 0;
+  }
+
+  .planning-summary .stat-card strong {
+    font-size: 17px;
+  }
+
+  .planning-summary .stat-label {
+    margin-top: 4px;
+  }
+
+  .allocation-total strong {
+    font-size: 17px;
+  }
+
+  .allocation-meta div span {
+    max-width: 180px;
+    line-height: 1.4;
+  }
+
+  .goal-overview-card {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 17px;
+    padding: 19px;
+  }
+
+  .goal-overview-copy h2 {
+    font-size: 19px;
+  }
+
+  .goal-overview-progress {
+    width: 100%;
+    flex-basis: auto;
+  }
+
+  .goal-overview-number {
+    display: inline-block;
+    margin-right: 10px;
+    font-size: 22px;
+  }
+
+  .goal-overview-progress .progress-track {
+    display: inline-block;
+    width: calc(100% - 75px);
+    vertical-align: middle;
+  }
+
+  .goal-overview-progress > span {
+    display: inline-block;
+    margin-left: 8px;
+  }
+
+  .section-title-row {
+    align-items: flex-start;
+  }
+
+  .section-title-row h2 {
+    font-size: 14px;
+  }
+
+  .section-title-row p {
+    max-width: 220px;
+    line-height: 1.4;
+  }
+
+  .section-title-row .button {
+    min-height: 36px;
+    padding: 0 10px;
+    font-size: 9px;
+  }
+
+  .goals-card-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .goal-card-top {
+    align-items: center;
+    flex-direction: row;
+  }
+
+  .goal-card {
+    padding: 17px;
+  }
+
+  .goal-card h3 {
+    margin-top: 12px;
+  }
+
+  .new-goal-card {
+    min-height: 135px;
+  }
+
+  .simulator-banner {
+    align-items: flex-start;
+    padding: 12px;
+  }
+
+  .simulator-controls, .simulator-impact {
+    padding: 15px;
+  }
+
+  .impact-numbers {
+    gap: 8px;
+  }
+
+  .impact-numbers strong {
+    font-size: 19px;
+  }
+
+  .comparison-chart {
+    gap: 9px;
+    padding-right: 0;
+    padding-left: 0;
+  }
+
+  .comparison-column {
+    min-width: 90px;
+  }
+
+  .comparison-bar {
+    width: 62px;
+  }
+
+  .comparison-arrow {
+    font-size: 17px;
+  }
+
+  .assistant-shell {
+    padding: 0 11px 11px;
+  }
+
+  .assistant-topline {
+    padding: 13px 0;
+  }
+
+  .assistant-local-label {
+    font-size: 7px;
+  }
+
+  .chat-messages {
+    min-height: 190px;
+    max-height: calc(100vh - 340px);
+    padding: 14px 0;
+  }
+
+  .chat-bubble {
+    max-width: 84%;
+    padding: 11px 12px;
+    font-size: 10px;
+  }
+
+  .suggestion-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+
+  .suggestion-chips button {
+    flex: 0 0 auto;
+  }
+
+  .send-button {
+    width: 39px;
+    padding: 0;
+  }
+
+  .send-button span {
+    display: none;
+  }
+
+  .assistant-disclaimer {
+    align-items: flex-start;
+    line-height: 1.4;
+  }
+
+  .settings-section {
+    padding: 15px;
+  }
+
+  .profile-card {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .profile-card .button {
+    width: 100%;
+  }
+
+  .setting-row {
+    min-height: 64px;
+  }
+
+  .setting-label span:not(.setting-icon) {
+    max-width: 190px;
+    line-height: 1.3;
+  }
+
+  .settings-select {
+    min-width: 125px;
+    max-width: 135px;
+    font-size: 9px;
+  }
+
+  .backup-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .backup-actions .button {
+    width: 100%;
+  }
+
+  .settings-footer {
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .form-two-cols {
+    grid-template-columns: 1fr;
+    gap: 13px;
+  }
+
+  .modal-card {
+    padding: 17px;
+  }
+
+  .modal-actions .button {
+    flex: 1;
+    padding: 0 9px;
+    font-size: 10px;
+  }
+
+  .main-footer {
+    flex-direction: column;
+    gap: 5px;
+    margin-top: 20px;
+  }
+}
