@@ -1,776 +1,345 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import type { FormEvent, ReactNode } from 'react'
-import { categoryColors, legacyDemoGoals, legacyDemoTransactions } from './data/demoData'
-import type { Goal, Transaction, TransactionType } from './data/demoData'
-import { getAssistantReply } from './services/assistant'
+import { useEffect, useRef, useState } from 'react'
+import { legacyDemoGoals, legacyDemoTransactions } from './data/demoData'
+import type {
+  Goal,
+  GoalContribution,
+  InstallmentDebt,
+  RecurringTransaction,
+  Transaction,
+} from './data/demoData'
+import type { Page, Theme } from './types'
+import { PageHeader, Sidebar } from './components/Common'
 import {
-  IconHome,
-  IconArrowsLeftRight,
-  IconCalendar,
-  IconTargetArrow,
-  IconCalculator,
-  IconSparkles,
-  IconSettings,
-  IconWallet,
-  IconArrowUp,
-  IconArrowDown,
-  IconPigMoney,
-  IconShieldCheck,
-  IconDeviceLaptop,
-  IconCar,
-  IconPlus,
-  IconSearch,
-  IconFilter,
-  IconDots,
-  IconSend,
-  IconUser,
-  IconSun,
-  IconMoon,
-  IconBell,
-  IconLock,
-  IconUpload,
-  IconDownload,
-  IconMenu2,
-  IconX
-} from '@tabler/icons-react'
+  GoalContributionModal,
+  GoalModal,
+  InstallmentDebtModal,
+  TransactionModal,
+} from './components/Modals'
+import { AssistantPage } from './pages/AssistantPage'
+import { GoalsPage } from './pages/GoalsPage'
+import { InstallmentDebtsPage } from './pages/InstallmentDebtsPage'
+import { MovementsPage } from './pages/MovementsPage'
+import { OverviewPage } from './pages/OverviewPage'
+import { PlanningPage } from './pages/PlanningPage'
+import { SettingsPage } from './pages/SettingsPage'
+import { SimulatorPage } from './pages/SimulatorPage'
+import {
+  currency,
+  dateBR,
+  dateForMonth,
+  getAccountBalanceAtDate,
+  getInstallmentAmount,
+  getInstallmentDueDate,
+  getGoalContributionsThroughDate,
+  getMonthlyDebtForecast,
+  getNextDueDate,
+  getPendingRecurringOccurrences,
+  getRecurringForecastForMonth,
+  getRecurringPlanForMonth,
+  getRemainingDebtAmount,
+  monthKey,
+  readStored,
+  readStoredRecords,
+  todayISO,
+} from './utils/finance'
 
-type Page = 'overview' | 'movements' | 'planning' | 'goals' | 'simulator' | 'assistant' | 'settings'
-type Theme = 'light' | 'dark'
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
 
-type Message = { role: 'assistant' | 'user'; content: string }
-type MonthlyBalance = { key: string; label: string; balance: number; hasTransactions: boolean }
-
-const navItems: { id: Page; label: string; icon: string }[] = [
-  { id: 'overview', label: 'Visão geral', icon: '/icons/home.svg' },
-  { id: 'movements', label: 'Movimentações', icon: '/icons/movements.svg' },
-  { id: 'planning', label: 'Planejamento', icon: '/icons/planning.svg' },
-  { id: 'goals', label: 'Metas', icon: '/icons/goals.svg' },
-  { id: 'simulator', label: 'Simulador', icon: '/icons/simulator.svg' },
-  { id: 'assistant', label: 'Assistente IA', icon: '/icons/assistant.svg' },
-  { id: 'settings', label: 'Configurações', icon: '/icons/settings.svg' },
+const pages: Page[] = [
+  'overview',
+  'income',
+  'movements',
+  'planning',
+  'debts',
+  'goals',
+  'simulator',
+  'assistant',
+  'settings',
 ]
 
-const pageTitles: Record<Page, { title: string; subtitle: string }> = {
-  overview: { title: 'Visão geral', subtitle: 'Veja como está sua vida financeira neste mês.' },
-  movements: { title: 'Movimentações', subtitle: 'Acompanhe tudo o que entra e sai.' },
-  planning: { title: 'Seu planejamento', subtitle: 'Um caminho possível para alcançar seus objetivos.' },
-  goals: { title: 'Suas metas', subtitle: 'Acompanhe cada conquista no seu ritmo.' },
-  simulator: { title: 'Simulador financeiro', subtitle: 'Teste possibilidades sem alterar seus dados reais.' },
-  assistant: { title: 'Assistente financeiro', subtitle: 'Converse sobre seus planos e tire dúvidas.' },
-  settings: { title: 'Configurações', subtitle: 'Personalize sua experiência e gerencie seus dados.' },
+function isPage(value: unknown): value is Page {
+  return typeof value === 'string' && pages.some((page) => page === value)
 }
 
-const currency = (value: number) =>
-  value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-
-const chartColorsByTone: Record<string, string> = {
-  green: '#23996A',
-  blue: '#4E91CC',
-  orange: '#E77372',
-  purple: '#8E6AB4',
-  yellow: '#F2C34B',
-  pink: '#D46CA6',
-  red: '#D95D5D',
-  teal: '#43A9A1',
-  gray: '#87958D',
+function getStoredTheme(): Theme {
+  const storedTheme = localStorage.getItem('compasso:theme')
+  return storedTheme === 'dark' || storedTheme === '"dark"' ? 'dark' : 'light'
 }
 
-const dateBR = (value: string) => {
-  if (!value) return '—'
-  const [year, month, day] = value.split('-')
-  return `${day}/${month}/${year}`
-}
-
-const todayISO = () => {
-  const now = new Date()
-  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000)
-  return local.toISOString().slice(0, 10)
-}
-
-function readStored<T>(key: string, fallback: T): T {
-  try {
-    const stored = localStorage.getItem(key)
-    return stored ? (JSON.parse(stored) as T) : fallback
-  } catch {
-    return fallback
+function isValidDate(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return false
   }
+  const [year, month, day] = value.split('-').map(Number)
+  return dateForMonth(year, month, day) === value
 }
 
-function readStoredRecords<T>(key: string, demoRecords: T[]): T[] {
-  const records = readStored<T[]>(key, [])
-  if (JSON.stringify(records) === JSON.stringify(demoRecords)) {
-    localStorage.removeItem(key)
-    return []
-  }
-  return records
-}
-
-
-const iconMap = {
-  home: IconHome,
-  movements: IconArrowsLeftRight,
-  planning: IconCalendar,
-  goals: IconTargetArrow,
-  simulator: IconCalculator,
-  assistant: IconSparkles,
-  settings: IconSettings,
-  wallet: IconWallet,
-  'arrow-up': IconArrowUp,
-  'arrow-down': IconArrowDown,
-  'piggy-bank': IconPigMoney,
-  shield: IconShieldCheck,
-  laptop: IconDeviceLaptop,
-  car: IconCar,
-  calendar: IconCalendar,
-  plus: IconPlus,
-  search: IconSearch,
-  filter: IconFilter,
-  more: IconDots,
-  send: IconSend,
-  sparkles: IconSparkles,
-  user: IconUser,
-  sun: IconSun,
-  moon: IconMoon,
-  bell: IconBell,
-  lock: IconLock,
-  upload: IconUpload,
-  download: IconDownload,
-  menu: IconMenu2,
-  close: IconX,
-}
-
-function Icon({ src, className = '' }: { src: string; className?: string }) {
-  const iconName = src.split('/').pop()?.replace('.svg', '') ?? ''
-  const IconComponent = iconMap[iconName as keyof typeof iconMap] ?? IconDots
-
+function isTransaction(value: unknown): value is Transaction {
   return (
-    <span className={`icon-slot ${className}`} aria-hidden="true">
-      <IconComponent size="100%" stroke={1.8} />
-    </span>
+    isRecord(value) &&
+    typeof value.id === 'string' &&
+    typeof value.description === 'string' &&
+    typeof value.category === 'string' &&
+    isValidDate(value.date) &&
+    (value.type === 'Entrada' || value.type === 'Saída') &&
+    typeof value.amount === 'number' &&
+    Number.isFinite(value.amount) &&
+    value.amount > 0 &&
+    (value.recurringId === undefined ||
+      typeof value.recurringId === 'string') &&
+    (value.recurringOccurrenceDate === undefined ||
+      isValidDate(value.recurringOccurrenceDate)) &&
+    (value.status === undefined ||
+      value.status === 'pending' ||
+      value.status === 'completed') &&
+    (value.installmentDebtId === undefined ||
+      typeof value.installmentDebtId === 'string') &&
+    (value.installmentNumber === undefined ||
+      (Number.isInteger(value.installmentNumber) &&
+        Number(value.installmentNumber) > 0)) &&
+    (value.installmentPaidCountBefore === undefined ||
+      (Number.isInteger(value.installmentPaidCountBefore) &&
+        Number(value.installmentPaidCountBefore) >= 0)) &&
+    (value.installmentDueDateBefore === undefined ||
+      isValidDate(value.installmentDueDateBefore))
   )
 }
 
-
-function Brand() {
-  return (
-    <div className="brand-lockup">
-      <span className="brand-leaf" aria-hidden="true" />
-      <span>Compasso</span>
-    </div>
-  )
-}
-
-function Sidebar({ activePage, onNavigate, mobileOpen, onClose }: {
-  activePage: Page
-  onNavigate: (page: Page) => void
-  mobileOpen: boolean
-  onClose: () => void
-}) {
-  return (
-    <>
-      {mobileOpen && <button className="mobile-scrim" aria-label="Fechar menu" onClick={onClose} />}
-      <aside className={`sidebar ${mobileOpen ? 'sidebar-open' : ''}`}>
-        <div className="sidebar-top">
-          <Brand />
-          <button className="icon-button sidebar-close" aria-label="Fechar menu" onClick={onClose}>
-            <Icon src="/icons/close.svg" />
-          </button>
-        </div>
-        <nav className="primary-nav" aria-label="Navegação principal">
-          {navItems.map((item) => (
-            <button
-              key={item.id}
-              className={`nav-item ${activePage === item.id ? 'active' : ''}`}
-              onClick={() => { onNavigate(item.id); onClose() }}
-            >
-              <Icon src={item.icon} />
-              <span>{item.label}</span>
-            </button>
-          ))}
-        </nav>
-        <div className="sidebar-bottom">
-          <div className="sidebar-prompt">
-            <span className="mini-leaf" aria-hidden="true" />
-            <p>Organize o seu ritmo e planeje seu futuro.</p>
-          </div>
-          <div className="sidebar-version">COMPASSO <span>•</span> VERSÃO 1.0</div>
-        </div>
-      </aside>
-    </>
-  )
-}
-
-function PageHeader({ page, onMenu, onAdd }: { page: Page; onMenu: () => void; onAdd: () => void }) {
-  const [month, setMonth] = useState('Dezembro 2026')
-  const titles = pageTitles[page]
-  return (
-    <header className="page-header">
-      <div className="header-title-wrap">
-        <button className="icon-button menu-trigger" onClick={onMenu} aria-label="Abrir menu">
-          <Icon src="/icons/menu.svg" />
-        </button>
-        <div>
-          <div className="eyebrow">SEU ESPAÇO FINANCEIRO</div>
-          <h1>{page === 'overview' ? 'Bom dia!' : titles.title}</h1>
-          <p>{page === 'overview' ? 'Veja como está sua vida financeira neste mês.' : titles.subtitle}</p>
-        </div>
-      </div>
-      <div className="header-actions">
-        {page !== 'assistant' && page !== 'settings' && (
-          <label className="month-select">
-            <Icon src="/icons/calendar.svg" />
-            <select value={month} onChange={(event) => setMonth(event.target.value)} aria-label="Selecionar mês">
-              <option>Dezembro 2026</option>
-              <option>Novembro 2026</option>
-              <option>Outubro 2026</option>
-            </select>
-          </label>
-        )}
-        {page === 'movements' && (
-          <button className="button button-primary" onClick={onAdd}>
-            <Icon src="/icons/plus.svg" /> Nova movimentação
-          </button>
-        )}
-        <button className="profile-button" onClick={() => window.dispatchEvent(new CustomEvent('compasso:navigate-settings'))} aria-label="Abrir configurações do perfil">
-          <span className="avatar avatar-small">YL</span>
-          <span className="profile-name">Yan Lucas</span>
-          <span className="profile-caret">⌄</span>
-        </button>
-      </div>
-    </header>
-  )
-}
-
-function StatCard({ label, value, icon, tone, helper }: {
-  label: string; value: string; icon: string; tone: 'mint' | 'green' | 'rose' | 'soft'; helper?: string
-}) {
-  return (
-    <article className={`stat-card stat-${tone}`}>
-      <div className="stat-card-top">
-        <span className="stat-icon"><Icon src={icon} /></span>
-        {helper && <span className="stat-helper">{helper}</span>}
-      </div>
-      <span className="stat-label">{label}</span>
-      <strong>{value}</strong>
-    </article>
-  )
-}
-
-function ProgressBar({ value, tone = 'primary' }: { value: number; tone?: 'primary' | 'light' | 'deep' | 'gold' }) {
-  const width = Math.max(0, Math.min(100, value))
-  return (
-    <div className="progress-track">
-      <div className={`progress-fill progress-${tone}`} style={{ width: `${width}%` }} />
-    </div>
-  )
-}
-
-function compactCurrency(value: number) {
-  const sign = value < 0 ? '−' : ''
-  const amount = Math.abs(value)
-  if (amount >= 1000000) return `${sign}R$ ${(amount / 1000000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mi`
-  if (amount >= 1000) return `${sign}R$ ${(amount / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mil`
-  return `${sign}R$ ${Math.round(amount)}`
-}
-
-function TrendChart({ data }: { data: MonthlyBalance[] }) {
-  if (!data.some((month) => month.hasTransactions)) {
-    return <div className="chart-empty-state">Registre movimentações para visualizar sua evolução financeira.</div>
-  }
-
-  let minimum = Math.min(0, ...data.map((month) => month.balance))
-  let maximum = Math.max(0, ...data.map((month) => month.balance))
-  if (minimum === maximum) {
-    minimum = -1
-    maximum = 1
-  }
-  const range = maximum - minimum
-  const yFor = (value: number) => 132 - ((value - minimum) / range) * 112
-  const xFor = (index: number) => data.length === 1 ? 152 : 12 + index * (280 / (data.length - 1))
-  const points = data.map((month, index) => `${xFor(index)},${yFor(month.balance)}`).join(' ')
-  const baseline = yFor(0)
-  const ticks = [0, 1, 2, 3, 4].map((index) => maximum - (range * index) / 4)
-
-  return (
-    <div className="trend-chart">
-      <div className="chart-y-labels">{ticks.map((tick, index) => <span key={index}>{compactCurrency(tick)}</span>)}</div>
-      <div className="chart-main">
-        <svg viewBox="0 0 304 142" preserveAspectRatio="none" role="img" aria-label="Saldo mensal calculado a partir das movimentações">
-          <defs>
-            <linearGradient id="trendFill" x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0%" stopColor="#37A879" stopOpacity=".22" />
-              <stop offset="100%" stopColor="#37A879" stopOpacity="0" />
-            </linearGradient>
-          </defs>
-          {[20, 48, 76, 104, 132].map((y) => <line key={y} x1="0" x2="304" y1={y} y2={y} className="chart-gridline" />)}
-          <polygon points={`${xFor(0)},${baseline} ${points} ${xFor(data.length - 1)},${baseline}`} fill="url(#trendFill)" />
-          <polyline points={points} fill="none" stroke="#23996A" strokeWidth="2.7" strokeLinecap="round" strokeLinejoin="round" />
-          {data.map((month, index) => (
-            <circle key={month.key} cx={xFor(index)} cy={yFor(month.balance)} r="4.3" fill="#23996A">
-              <title>{`${month.label}: ${currency(month.balance)} de saldo líquido`}</title>
-            </circle>
-          ))}
-        </svg>
-        <div className="chart-x-labels">{data.map((month) => <span key={month.key}>{month.label}</span>)}</div>
-      </div>
-    </div>
-  )
-}
-
-function DonutChart({ items }: { items: { category: string; amount: number; color: string }[] }) {
-  const total = items.reduce((sum, item) => sum + item.amount, 0)
-  if (total === 0) {
-    return <div className="chart-empty-state">Registre despesas para ver a distribuição por categoria.</div>
-  }
-
-  let position = 0
-  const slices = items.map((item) => {
-    const start = position
-    position += (item.amount / total) * 100
-    return `${item.color} ${start}% ${position}%`
+function normalizeFutureRecurringTransactions(
+  transactions: Transaction[],
+  today: string,
+) {
+  const normalized: Transaction[] = transactions.map((item) => {
+    const occurrenceDate = item.recurringOccurrenceDate ?? item.date
+    return item.recurringId &&
+      occurrenceDate > today &&
+      item.status !== 'pending'
+      ? { ...item, status: 'pending' as const }
+      : item
+  })
+  const occurrenceGroups = new Map<string, number[]>()
+  normalized.forEach((item, index) => {
+    if (!item.recurringId) return
+    const key = `${item.recurringId}:${item.recurringOccurrenceDate ?? item.date}`
+    occurrenceGroups.set(key, [...(occurrenceGroups.get(key) ?? []), index])
   })
 
+  return normalized.map((item, index) => {
+    if (!item.recurringId) return item
+    const key = `${item.recurringId}:${item.recurringOccurrenceDate ?? item.date}`
+    const matchingIndexes = occurrenceGroups.get(key) ?? []
+    if (matchingIndexes.length < 2) return item
+    const primaryIndex =
+      matchingIndexes.find(
+        (matchingIndex) => normalized[matchingIndex].status !== 'pending',
+      ) ?? matchingIndexes[0]
+    return index === primaryIndex
+      ? item
+      : { ...item, status: 'pending' as const }
+  })
+}
+
+function isRecurringTransaction(value: unknown): value is RecurringTransaction {
   return (
-    <div
-      className="donut-chart"
-      style={{ background: `conic-gradient(${slices.join(', ')})` }}
-      role="img"
-      aria-label={`Distribuição das despesas: ${items.map((item) => `${item.category} ${Math.round(item.amount / total * 100)}%`).join(', ')}`}
-    />
+    isRecord(value) &&
+    typeof value.id === 'string' &&
+    typeof value.description === 'string' &&
+    typeof value.category === 'string' &&
+    isValidDate(value.startDate) &&
+    (value.dayOfMonth === undefined ||
+      (Number.isInteger(value.dayOfMonth) &&
+        Number(value.dayOfMonth) >= 1 &&
+        Number(value.dayOfMonth) <= 31)) &&
+    (value.flexibleDate === undefined ||
+      typeof value.flexibleDate === 'boolean') &&
+    (value.type === 'Entrada' || value.type === 'Saída') &&
+    typeof value.amount === 'number' &&
+    Number.isFinite(value.amount) &&
+    value.amount > 0 &&
+    (value.skippedDates === undefined ||
+      (Array.isArray(value.skippedDates) &&
+        value.skippedDates.every(isValidDate)))
   )
 }
 
-function CategoryPill({ category }: { category: string }) {
-  const tone = categoryColors[category] ?? 'gray'
-  return <span className={`category-pill pill-${tone}`}>{category}</span>
-}
-
-function TransactionTable({ items, onDelete }: { items: Transaction[]; onDelete?: (id: string) => void }) {
-  if (!items.length) return <div className="empty-state">Nenhuma movimentação encontrada.</div>
+function isInstallmentDebt(value: unknown): value is InstallmentDebt {
   return (
-    <div className="table-scroll">
-      <table className="data-table">
-        <thead>
-          <tr><th>Descrição</th><th>Categoria</th><th>Data</th><th>Tipo</th><th className="align-right">Valor</th>{onDelete && <th aria-label="Ações" />}</tr>
-        </thead>
-        <tbody>
-          {items.map((item) => (
-            <tr key={item.id}>
-              <td><span className="transaction-name"><span className={`transaction-mark ${item.type === 'Entrada' ? 'mark-in' : 'mark-out'}`} />{item.description}</span></td>
-              <td><CategoryPill category={item.category} /></td>
-              <td className="date-cell">{dateBR(item.date)}</td>
-              <td><span className={`type-pill ${item.type === 'Entrada' ? 'type-in' : 'type-out'}`}>{item.type}</span></td>
-              <td className={`align-right amount-cell ${item.type === 'Entrada' ? 'amount-in' : 'amount-out'}`}>{item.type === 'Entrada' ? '+' : '−'} {currency(item.amount)}</td>
-              {onDelete && <td><button className="text-action danger-action" onClick={() => onDelete(item.id)}>Excluir</button></td>}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    isRecord(value) &&
+    typeof value.id === 'string' &&
+    typeof value.description === 'string' &&
+    typeof value.totalAmount === 'number' &&
+    Number.isFinite(value.totalAmount) &&
+    value.totalAmount > 0 &&
+    Number.isInteger(value.installmentCount) &&
+    Number(value.installmentCount) > 0 &&
+    Number.isInteger(value.paidInstallments) &&
+    Number(value.paidInstallments) >= 0 &&
+    Number(value.paidInstallments) <= Number(value.installmentCount) &&
+    isValidDate(value.dueDate) &&
+    Number.isInteger(value.dueDay) &&
+    Number(value.dueDay) >= 1 &&
+    Number(value.dueDay) <= 31
   )
 }
 
-function GoalProgressRow({ goal, compact = false }: { goal: Goal; compact?: boolean }) {
-  const progress = Math.round((goal.current / goal.target) * 100)
-  return (
-    <div className={`goal-progress-row ${compact ? 'goal-row-compact' : ''}`}>
-      <div className="goal-row-icon"><Icon src={goal.icon} /></div>
-      <div className="goal-row-info">
-        <div className="goal-row-heading"><strong>{goal.name}</strong><span>{progress}%</span></div>
-        <ProgressBar value={progress} tone={goal.priority === 'Alta' ? 'primary' : goal.priority === 'Média' ? 'light' : 'deep'} />
-        <span className="goal-row-values">{currency(goal.current)} de {currency(goal.target)}</span>
-      </div>
-      {!compact && <span className={`priority-pill priority-${goal.priority.toLowerCase()}`}>{goal.priority}</span>}
-    </div>
-  )
-}
-
-function OverviewPage({ transactions, goals, income, expenses, balance, onGoGoals }: {
-  transactions: Transaction[]; goals: Goal[]; income: number; expenses: number; balance: number; onGoGoals: () => void
-}) {
-  const [chartMonthCount, setChartMonthCount] = useState(5)
-  const chartData = useMemo(() => {
-    const now = new Date()
-    const months = Array.from({ length: chartMonthCount }, (_, index) => {
-      const monthDate = new Date(now.getFullYear(), now.getMonth() - chartMonthCount + index + 1, 1)
-      const year = monthDate.getFullYear()
-      const month = String(monthDate.getMonth() + 1).padStart(2, '0')
-      return {
-        key: `${year}-${month}`,
-        label: new Intl.DateTimeFormat('pt-BR', { month: 'short' }).format(monthDate).replace('.', ''),
-        balance: 0,
-        hasTransactions: false,
-      }
-    })
-    const totals = new Map(months.map((month) => [month.key, 0]))
-    const activeMonths = new Set<string>()
-    transactions.forEach((item) => {
-      const key = item.date.slice(0, 7)
-      if (totals.has(key)) {
-        totals.set(key, (totals.get(key) ?? 0) + (item.type === 'Entrada' ? item.amount : -item.amount))
-        activeMonths.add(key)
-      }
-    })
-    return months.map((month) => ({
-      ...month,
-      balance: totals.get(month.key) ?? 0,
-      hasTransactions: activeMonths.has(month.key),
-    }))
-  }, [transactions, chartMonthCount])
-  const expenseCategories = useMemo(() => {
-    const totals = new Map<string, number>()
-    transactions.filter((item) => item.type === 'Saída').forEach((item) => {
-      totals.set(item.category, (totals.get(item.category) ?? 0) + item.amount)
-    })
-    return [...totals.entries()]
-      .map(([category, amount]) => ({
-        category,
-        amount,
-        color: chartColorsByTone[categoryColors[category] ?? 'gray'],
-      }))
-      .sort((a, b) => b.amount - a.amount)
-  }, [transactions])
-  const recent = [...transactions].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5)
-  const totalSaved = goals.reduce((sum, goal) => sum + goal.current, 0)
-  return (
-    <div className="page-content">
-      <section className="stats-grid">
-        <StatCard label="Saldo disponível" value={currency(balance)} icon="/icons/wallet.svg" tone="mint" helper="Neste mês" />
-        <StatCard label="Receitas" value={currency(income)} icon="/icons/arrow-up.svg" tone="green" helper="Entradas" />
-        <StatCard label="Despesas" value={currency(expenses)} icon="/icons/arrow-down.svg" tone="rose" helper="Saídas" />
-        <StatCard label="Economizado" value={currency(totalSaved)} icon="/icons/piggy-bank.svg" tone="soft" helper="Nas metas" />
-      </section>
-
-      <section className="overview-grid">
-        <article className="panel chart-panel">
-          <div className="panel-heading"><div><h2>Evolução financeira</h2><p>Saldo líquido mensal das movimentações</p></div><label className="subtle-select"><span className="sr-only">Período do gráfico</span><select value={chartMonthCount} onChange={(event) => setChartMonthCount(Number(event.target.value))}><option value={3}>Últimos 3 meses</option><option value={5}>Últimos 5 meses</option><option value={6}>Últimos 6 meses</option><option value={12}>Últimos 12 meses</option></select></label></div>
-          <TrendChart data={chartData} />
-        </article>
-        <article className="panel distribution-panel">
-          <div className="panel-heading"><div><h2>Para onde vai seu dinheiro</h2><p>Distribuição das despesas</p></div></div>
-          <div className="distribution-content">
-            <DonutChart items={expenseCategories} />
-            {expenseCategories.length > 0 && <div className="legend-list">
-              {expenseCategories.map((item) => <div key={item.category}><i className="legend-dot" style={{ backgroundColor: item.color }} /><span>{item.category}</span><strong>{Math.round(item.amount / expenses * 100)}%</strong></div>)}
-            </div>}
-          </div>
-        </article>
-      </section>
-
-      <section className="bottom-grid">
-        <article className="panel goals-summary-panel">
-          <div className="panel-heading"><div><h2>Metas em andamento</h2><p>Pequenos passos também são progresso.</p></div><button className="link-button" onClick={onGoGoals}>Ver todas <span>→</span></button></div>
-          <div className="goal-summary-list">
-            {goals.length ? goals.slice(0, 2).map((goal) => <GoalProgressRow key={goal.id} goal={goal} compact />) : <div className="empty-state">Crie uma meta para acompanhar seu progresso aqui.</div>}
-          </div>
-        </article>
-        <article className="panel insight-panel">
-          <div className="insight-icon"><Icon src="/icons/sparkles.svg" /></div>
-          <div><span className="insight-kicker">UM PASSO DE CADA VEZ</span><h2>Seu dinheiro, suas escolhas.</h2><p>Com o planejamento em dia, fica mais fácil entender o que cabe agora e o que pode esperar.</p><button className="link-button" onClick={onGoGoals}>Acompanhar minhas metas <span>→</span></button></div>
-        </article>
-      </section>
-
-      <section className="panel recent-panel">
-        <div className="panel-heading"><div><h2>Movimentações recentes</h2><p>As últimas entradas e saídas registradas.</p></div><button className="link-button" onClick={() => window.dispatchEvent(new CustomEvent('compasso:navigate-movements'))}>Ver movimentações <span>→</span></button></div>
-        <TransactionTable items={recent} />
-      </section>
-    </div>
-  )
-}
-
-function MovementsPage({ transactions, onDelete }: { transactions: Transaction[]; onDelete: (id: string) => void }) {
-  const [search, setSearch] = useState('')
-  const [category, setCategory] = useState('Todas as categorias')
-  const [type, setType] = useState('Todos os tipos')
-  const [period, setPeriod] = useState('Este mês')
-  const categories = [...new Set(transactions.map((item) => item.category))]
-  const filtered = useMemo(() => transactions.filter((item) => {
-    const matchesSearch = `${item.description} ${item.category}`.toLowerCase().includes(search.toLowerCase())
-    const matchesCategory = category === 'Todas as categorias' || item.category === category
-    const matchesType = type === 'Todos os tipos' || item.type === type
-    const matchesPeriod = period === 'Todo o período' || (period === 'Este mês' ? item.date.startsWith('2026-12') : item.date >= '2026-10-01')
-    return matchesSearch && matchesCategory && matchesType && matchesPeriod
-  }).sort((a, b) => b.date.localeCompare(a.date)), [transactions, search, category, type, period])
-  const totalIn = transactions.filter((item) => item.type === 'Entrada').reduce((sum, item) => sum + item.amount, 0)
-  const totalOut = transactions.filter((item) => item.type === 'Saída').reduce((sum, item) => sum + item.amount, 0)
-  return (
-    <div className="page-content">
-      <div className="movement-summary">
-        <div className="movement-total total-in"><span className="movement-total-icon"><Icon src="/icons/arrow-up.svg" /></span><div><span>Entradas registradas</span><strong>{currency(totalIn)}</strong></div></div>
-        <div className="movement-total total-out"><span className="movement-total-icon"><Icon src="/icons/arrow-down.svg" /></span><div><span>Saídas registradas</span><strong>{currency(totalOut)}</strong></div></div>
-      </div>
-      <section className="panel movements-panel">
-        <div className="filter-toolbar">
-          <label className="select-control"><span className="sr-only">Período</span><select value={period} onChange={(e) => setPeriod(e.target.value)}><option>Este mês</option><option>Últimos 3 meses</option><option>Todo o período</option></select></label>
-          <label className="select-control"><span className="sr-only">Categoria</span><select value={category} onChange={(e) => setCategory(e.target.value)}><option>Todas as categorias</option>{categories.map((item) => <option key={item}>{item}</option>)}</select></label>
-          <label className="select-control"><span className="sr-only">Tipo</span><select value={type} onChange={(e) => setType(e.target.value)}><option>Todos os tipos</option><option>Entrada</option><option>Saída</option></select></label>
-          <label className="search-control"><Icon src="/icons/search.svg" /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar movimentação..." /></label>
-        </div>
-        <div className="table-heading-row"><div><h2>Histórico</h2><p>{filtered.length} movimentação(ões) encontrada(s)</p></div><span className="table-caption">Valores em reais (R$)</span></div>
-        <TransactionTable items={filtered} onDelete={onDelete} />
-      </section>
-    </div>
-  )
-}
-
-function PlanningPage({ income, expenses, balance, goals, onGoGoals }: {
-  income: number; expenses: number; balance: number; goals: Goal[]; onGoGoals: () => void
-}) {
-  const allocations = [
-    { name: 'Objetivos', amount: Math.round(balance * 0.41), tone: 'primary' as const, description: 'Construindo suas próximas conquistas' },
-    { name: 'Reserva', amount: Math.round(balance * 0.27), tone: 'light' as const, description: 'Mais tranquilidade para imprevistos' },
-    { name: 'Dinheiro livre', amount: balance - Math.round(balance * 0.41) - Math.round(balance * 0.27), tone: 'deep' as const, description: 'Para aproveitar sem sair do plano' },
-  ]
-  return (
-    <div className="page-content">
-      <section className="planning-summary stats-grid">
-        <StatCard label="Sua renda mensal" value={currency(income)} icon="/icons/wallet.svg" tone="mint" />
-        <StatCard label="Despesas previstas" value={currency(expenses)} icon="/icons/arrow-down.svg" tone="rose" />
-        <StatCard label="Disponível para distribuir" value={currency(balance)} icon="/icons/piggy-bank.svg" tone="green" />
-      </section>
-      <section className="planning-grid">
-        <article className="panel allocation-panel">
-          <div className="panel-heading"><div><h2>Distribuição sugerida</h2><p>Uma proposta para organizar o valor que sobra.</p></div><span className="status-chip"><span /> Plano-base</span></div>
-          <div className="allocation-total"><span>Valor disponível</span><strong>{currency(balance)}</strong></div>
-          <div className="allocation-bars">
-            {allocations.map((item) => <div className="allocation-item" key={item.name}><div className="allocation-meta"><div><strong>{item.name}</strong><span>{item.description}</span></div><strong>{currency(item.amount)}</strong></div><ProgressBar value={balance > 0 ? item.amount / balance * 100 : 0} tone={item.tone} /></div>)}
-          </div>
-          <div className="planning-note"><Icon src="/icons/sparkles.svg" /><p>Esta é uma sugestão inicial. Ajuste os valores conforme suas prioridades e sua realidade.</p></div>
-        </article>
-        <article className="panel planning-breakdown">
-          <div className="panel-heading"><div><h2>Visão do mês</h2><p>Como seu dinheiro está organizado.</p></div></div>
-          <div className="breakdown-row"><span>Receitas</span><strong className="text-green">{currency(income)}</strong></div>
-          <div className="breakdown-row"><span>Despesas</span><strong className="text-rose">− {currency(expenses)}</strong></div>
-          <div className="breakdown-row breakdown-total"><span>Saldo após despesas</span><strong>{currency(balance)}</strong></div>
-          <div className="breakdown-footnote">Os cálculos são feitos pelo sistema com base nos lançamentos cadastrados.</div>
-        </article>
-      </section>
-      <section className="panel planning-goals-panel">
-        <div className="panel-heading"><div><h2>Metas que fazem parte do seu plano</h2><p>Continue no seu ritmo. Cada valor guardado conta.</p></div><button className="link-button" onClick={onGoGoals}>Gerenciar metas <span>→</span></button></div>
-        <div className="planning-goal-list">{goals.map((goal) => <GoalProgressRow key={goal.id} goal={goal} />)}</div>
-      </section>
-    </div>
-  )
-}
-
-function GoalsPage({ goals, onAddGoal }: { goals: Goal[]; onAddGoal: () => void }) {
-  const totalSaved = goals.reduce((sum, goal) => sum + goal.current, 0)
-  const totalTarget = goals.reduce((sum, goal) => sum + goal.target, 0)
-  const overall = totalTarget > 0 ? Math.round(totalSaved / totalTarget * 100) : 0
-  return (
-    <div className="page-content">
-      <section className="goal-overview-card">
-        <div className="goal-overview-copy"><span className="eyebrow eyebrow-light">SEU PROGRESSO</span><h2>Grandes planos começam com passos possíveis.</h2><p>Você já juntou <strong>{currency(totalSaved)}</strong> para os seus objetivos.</p></div>
-        <div className="goal-overview-progress"><div className="goal-overview-number">{overall}%</div><ProgressBar value={overall} tone="light" /><span>do valor total das metas</span></div>
-      </section>
-      <div className="section-title-row"><div><h2>Todos os objetivos</h2><p>Defina prioridades, acompanhe valores e revise seus prazos.</p></div><button className="button button-primary" onClick={onAddGoal}><Icon src="/icons/plus.svg" /> Nova meta</button></div>
-      <section className="goals-card-grid">
-        {goals.map((goal) => {
-          const progress = Math.round(goal.current / goal.target * 100)
-          return <article className="panel goal-card" key={goal.id}>
-            <div className="goal-card-top"><span className="goal-large-icon"><Icon src={goal.icon} /></span><span className={`priority-pill priority-${goal.priority.toLowerCase()}`}>{goal.priority} prioridade</span></div>
-            <h3>{goal.name}</h3><p className="goal-deadline">Prazo: {dateBR(goal.deadline)}</p>
-            <div className="goal-card-values"><strong>{currency(goal.current)}</strong><span>de {currency(goal.target)}</span></div>
-            <ProgressBar value={progress} />
-            <div className="goal-card-bottom"><span>{progress}% concluído</span><span>Faltam {currency(Math.max(goal.target - goal.current, 0))}</span></div>
-          </article>
-        })}
-        <button className="new-goal-card" onClick={onAddGoal}><span className="new-goal-plus">+</span><strong>Adicionar novo objetivo</strong><span>Transforme mais um plano em meta.</span></button>
-      </section>
-    </div>
-  )
-}
-
-function SimulatorPage({ balance }: { balance: number }) {
-  const [incomeChange, setIncomeChange] = useState(0)
-  const [newExpense, setNewExpense] = useState(300)
-  const [extraSavings, setExtraSavings] = useState(0)
-  const [months, setMonths] = useState(8)
-  const simulatedBalance = balance + incomeChange - newExpense - extraSavings
-  const difference = simulatedBalance - balance
-  const safeMax = Math.max(Math.abs(balance), Math.abs(simulatedBalance), 1)
-  const barHeight = (value: number) => Math.min(150, Math.max(8, Math.abs(value) / safeMax * 150))
-  return (
-    <div className="page-content">
-      <div className="simulator-banner"><div className="banner-symbol"><Icon src="/icons/sparkles.svg" /></div><div><strong>Um espaço para testar sem medo.</strong><p>As alterações aqui são apenas simulações e não modificam suas movimentações reais.</p></div></div>
-      <section className="simulator-grid">
-        <article className="panel simulator-controls">
-          <div className="panel-heading"><div><h2>Simular cenário</h2><p>Altere os valores para ver o impacto.</p></div></div>
-          <label className="field-label" htmlFor="income-change">Variação da renda mensal</label>
-          <div className="input-with-prefix"><span>R$</span><input id="income-change" type="number" value={incomeChange} onChange={(e) => setIncomeChange(Number(e.target.value))} /></div>
-          <label className="field-label" htmlFor="new-expense">Nova despesa</label>
-          <div className="input-with-prefix"><span>R$</span><input id="new-expense" type="number" min="0" value={newExpense} onChange={(e) => setNewExpense(Math.max(0, Number(e.target.value)))} /></div>
-          <label className="field-label" htmlFor="extra-savings">Valor adicional para uma meta</label>
-          <div className="input-with-prefix"><span>R$</span><input id="extra-savings" type="number" min="0" value={extraSavings} onChange={(e) => setExtraSavings(Math.max(0, Number(e.target.value)))} /></div>
-          <label className="field-label" htmlFor="goal-months">Prazo da meta</label>
-          <select id="goal-months" className="full-select" value={months} onChange={(e) => setMonths(Number(e.target.value))}><option value={3}>3 meses</option><option value={6}>6 meses</option><option value={8}>8 meses</option><option value={12}>12 meses</option><option value={18}>18 meses</option></select>
-          <div className="simulator-hint">Você pode experimentar diferentes combinações. O cenário atual permanece intacto.</div>
-        </article>
-        <article className="panel simulator-impact">
-          <div className="panel-heading"><div><h2>Impacto no planejamento</h2><p>Comparação com seu saldo atual.</p></div><span className="live-chip"><i /> Ao vivo</span></div>
-          <div className="impact-main"><span>Saldo disponível estimado</span><div className="impact-numbers"><strong>{currency(balance)}</strong><span>→</span><strong className={simulatedBalance < 0 ? 'text-rose' : difference < 0 ? 'text-warning' : 'text-green'}>{currency(simulatedBalance)}</strong></div><span className={`impact-change ${difference < 0 ? 'negative' : 'positive'}`}>{difference > 0 ? '+' : ''}{currency(difference)} em relação ao atual</span></div>
-          <div className="comparison-chart">
-            <div className="comparison-column"><div className={`comparison-bar ${balance < 0 ? 'bar-negative' : 'bar-current'}`} style={{ height: `${barHeight(balance)}px` }} /><strong>{currency(balance)}</strong><span>Atual</span></div>
-            <div className="comparison-arrow">→</div>
-            <div className="comparison-column"><div className={`comparison-bar ${simulatedBalance < 0 ? 'bar-negative' : 'bar-simulated'}`} style={{ height: `${barHeight(simulatedBalance)}px` }} /><strong>{currency(simulatedBalance)}</strong><span>Simulado</span></div>
-          </div>
-          <div className="impact-footer"><span>Prazo selecionado</span><strong>{months} meses</strong><span>Valor mensal necessário para formar uma reserva de R$ 1.000:</span><strong>{currency(1000 / months)}</strong></div>
-        </article>
-      </section>
-      <section className="panel simulator-advice"><div className="advice-icon"><Icon src="/icons/sparkles.svg" /></div><div><span className="insight-kicker">LEITURA DO CENÁRIO</span><h3>{simulatedBalance < 0 ? 'Atenção: o cenário fica acima do saldo disponível.' : difference < 0 ? 'Esse cenário reduz seu dinheiro livre.' : 'Esse cenário mantém um saldo positivo.'}</h3><p>{simulatedBalance < 0 ? 'Considere reduzir a nova despesa, rever o valor destinado à meta ou aumentar o prazo antes de assumir esse compromisso.' : `Com os valores informados, sua margem estimada fica em ${currency(simulatedBalance)}. Compare esse resultado com suas despesas essenciais e metas prioritárias.`}</p></div></section>
-    </div>
-  )
-}
-
-function AssistantPage({ balance }: { balance: number }) {
-  const [messages, setMessages] = useState<Message[]>([{ role: 'assistant', content: 'Olá! Eu sou o assistente financeiro do Compasso. Posso ajudar você a entender seu planejamento, avaliar possibilidades e pensar nos próximos passos.' }])
-  const [input, setInput] = useState('')
-  const [sending, setSending] = useState(false)
-  const bottomRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }) }, [messages, sending])
-
-  async function sendMessage(value = input) {
-    const question = value.trim()
-    if (!question || sending) return
-    setMessages((current) => [...current, { role: 'user', content: question }])
-    setInput('')
-    setSending(true)
-    try {
-      const reply = await getAssistantReply(question, balance)
-      setMessages((current) => [...current, { role: 'assistant', content: reply }])
-    } finally {
-      setSending(false)
-    }
+function isGoal(value: unknown): value is Goal {
+  if (
+    !isRecord(value) ||
+    typeof value.id !== 'string' ||
+    typeof value.name !== 'string' ||
+    typeof value.current !== 'number' ||
+    !Number.isFinite(value.current) ||
+    value.current < 0 ||
+    typeof value.target !== 'number' ||
+    !Number.isFinite(value.target) ||
+    value.target <= 0 ||
+    value.current > value.target ||
+    !isValidDate(value.deadline) ||
+    !['Alta', 'Média', 'Baixa'].includes(String(value.priority)) ||
+    typeof value.icon !== 'string'
+  ) {
+    return false
   }
 
   return (
-    <div className="page-content assistant-content">
-      <section className="assistant-shell panel">
-        <div className="assistant-topline"><div className="assistant-identity"><div className="assistant-avatar"><span className="assistant-face">●‿●</span></div><div><strong>Assistente do Compasso</strong><span><i /> Disponível para conversar</span></div></div><span className="assistant-local-label">MODO DEMONSTRAÇÃO</span></div>
-        <div className="chat-messages">
-          {messages.map((message, index) => <div className={`chat-row ${message.role === 'user' ? 'chat-user' : 'chat-assistant'}`} key={`${message.role}-${index}`}>
-            {message.role === 'assistant' && <div className="chat-mini-avatar">C</div>}
-            <div className="chat-bubble">{message.content}</div>
-            {message.role === 'user' && <div className="chat-user-avatar">YL</div>}
-          </div>)}
-          {sending && <div className="chat-row chat-assistant"><div className="chat-mini-avatar">C</div><div className="chat-bubble typing-indicator"><i /><i /><i /></div></div>}
-          <div ref={bottomRef} />
-        </div>
-        <div className="suggestion-area"><span>EXPERIMENTE PERGUNTAR</span><div className="suggestion-chips"><button onClick={() => sendMessage('Qual meta devo priorizar?')}>Qual meta devo priorizar?</button><button onClick={() => sendMessage('Posso fazer uma compra este mês?')}>Posso fazer uma compra?</button><button onClick={() => sendMessage('Como posso organizar minhas economias?')}>Como organizar minhas economias?</button></div></div>
-        <form className="chat-composer" onSubmit={(event) => { event.preventDefault(); void sendMessage() }}><input value={input} onChange={(event) => setInput(event.target.value)} placeholder="Digite sua pergunta..." aria-label="Digite sua pergunta" /><button className="send-button" type="submit" disabled={!input.trim() || sending} aria-label="Enviar mensagem"><Icon src="/icons/send.svg" /><span>Enviar</span></button></form>
-        <p className="assistant-disclaimer"><Icon src="/icons/lock.svg" /> As respostas desta prévia são demonstrativas. Os cálculos financeiros devem ser realizados pelo sistema.</p>
-      </section>
-    </div>
+    value.contributions === undefined ||
+    (Array.isArray(value.contributions) &&
+      value.contributions.every(
+        (contribution) =>
+          isRecord(contribution) &&
+          typeof contribution.id === 'string' &&
+          typeof contribution.amount === 'number' &&
+          Number.isFinite(contribution.amount) &&
+          contribution.amount > 0 &&
+          isValidDate(contribution.date),
+      ))
   )
 }
 
-function SettingsPage({ onExport, onImport, theme, onThemeChange }: {
-  onExport: () => void
-  onImport: (file: File) => void
-  theme: Theme
-  onThemeChange: (theme: Theme) => void
-}) {
-  const fileRef = useRef<HTMLInputElement>(null)
-  const [notifications, setNotifications] = useState(true)
-  return (
-    <div className="page-content settings-content">
-      <section className="panel settings-section">
-        <div className="settings-section-heading"><div><h2>Perfil do usuário</h2><p>Informações básicas da sua conta local.</p></div></div>
-        <div className="profile-card"><div className="avatar avatar-large">YL</div><div className="profile-details"><strong>Yan Lucas</strong><span>Seu espaço pessoal no Compasso</span></div><button className="button button-outline" type="button">Editar perfil</button></div>
-      </section>
-      <section className="panel settings-section">
-        <div className="settings-section-heading"><div><h2>Preferências da aplicação</h2><p>Escolha como prefere utilizar o Compasso.</p></div></div>
-        <div className="setting-row"><div className="setting-label"><span className="setting-icon"><Icon src="/icons/moon.svg" /></span><div><strong>Tema</strong><span>Aparência da aplicação</span></div></div><select className="settings-select" value={theme} onChange={(event) => onThemeChange(event.target.value === 'dark' ? 'dark' : 'light')} aria-label="Tema da aplicação"><option value="light">Claro</option><option value="dark">Escuro</option></select></div>
-        <div className="setting-row"><div className="setting-label"><span className="setting-icon"><Icon src="/icons/bell.svg" /></span><div><strong>Notificações</strong><span>Lembretes sobre metas e planejamento</span></div></div><button className={`toggle ${notifications ? 'toggle-on' : ''}`} onClick={() => setNotifications((value) => !value)} aria-pressed={notifications}><span /></button></div>
-      </section>
-      <section className="panel settings-section">
-        <div className="settings-section-heading"><div><h2>Dados e backup</h2><p>Salve uma cópia ou recupere seus dados financeiros.</p></div></div>
-        <div className="backup-actions"><button className="button button-primary" onClick={onExport}><Icon src="/icons/download.svg" /> Exportar dados</button><button className="button button-outline" onClick={() => fileRef.current?.click()}><Icon src="/icons/upload.svg" /> Importar backup</button><input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(event) => { const file = event.target.files?.[0]; if (file) onImport(file); event.currentTarget.value = '' }} /></div>
-        <div className="privacy-note"><Icon src="/icons/lock.svg" /><p><strong>Seus dados ficam no seu dispositivo.</strong><br />Nesta prévia, as informações são armazenadas no navegador. Na versão completa, o armazenamento deverá ser integrado ao banco SQLite local.</p></div>
-      </section>
-      <section className="settings-footer"><span>COMPASSO • VERSÃO 1.0.0</span><span>Organize o seu ritmo e planeje seu futuro.</span></section>
-    </div>
+function getGoalContributionsForMonth(goals: Goal[], month: string) {
+  const totalCents = goals.reduce(
+    (sum, goal) =>
+      sum +
+      (goal.contributions ?? [])
+        .filter((contribution) => monthKey(contribution.date) === month)
+        .reduce(
+          (goalSum, contribution) =>
+            goalSum + Math.round(contribution.amount * 100),
+          0,
+        ),
+    0,
   )
-}
-
-function Modal({ title, description, children, onClose }: { title: string; description: string; children: ReactNode; onClose: () => void }) {
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [onClose])
-  return <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}><section className="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div className="modal-heading"><div><h2 id="modal-title">{title}</h2><p>{description}</p></div><button className="icon-button" onClick={onClose} aria-label="Fechar"><Icon src="/icons/close.svg" /></button></div>{children}</section></div>
-}
-
-function TransactionModal({ onClose, onSave }: { onClose: () => void; onSave: (item: Omit<Transaction, 'id'>) => void }) {
-  const [description, setDescription] = useState('')
-  const [category, setCategory] = useState('Moradia')
-  const [date, setDate] = useState(todayISO())
-  const [type, setType] = useState<TransactionType>('Saída')
-  const [amount, setAmount] = useState('')
-  function submit(event: FormEvent) {
-    event.preventDefault()
-    const parsed = Number(amount.replace(',', '.'))
-    if (!description.trim() || !date || !Number.isFinite(parsed) || parsed <= 0) return
-    onSave({ description: description.trim(), category, date, type, amount: parsed })
-  }
-  return <Modal title="Nova movimentação" description="Registre uma entrada ou saída para atualizar seu planejamento." onClose={onClose}>
-    <form className="modal-form" onSubmit={submit}>
-      <label className="field-label">Descrição<input required value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Ex.: Conta de luz" /></label>
-      <div className="form-two-cols"><label className="field-label">Tipo<select value={type} onChange={(e) => setType(e.target.value as TransactionType)}><option>Saída</option><option>Entrada</option></select></label><label className="field-label">Categoria<select value={category} onChange={(e) => setCategory(e.target.value)}>{['Renda', 'Renda extra', 'Moradia', 'Alimentação', 'Contas', 'Transporte', 'Educação', 'Saúde', 'Lazer', 'Outros'].map((value) => <option key={value}>{value}</option>)}</select></label></div>
-      <div className="form-two-cols"><label className="field-label">Valor (R$)<input required type="number" min="0.01" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0,00" /></label><label className="field-label">Data<input required type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label></div>
-      <div className="modal-actions"><button type="button" className="button button-ghost" onClick={onClose}>Cancelar</button><button type="submit" className="button button-primary">Salvar movimentação</button></div>
-    </form>
-  </Modal>
-}
-
-function GoalModal({ onClose, onSave }: { onClose: () => void; onSave: (goal: Omit<Goal, 'id'>) => void }) {
-  const [name, setName] = useState('')
-  const [target, setTarget] = useState('')
-  const [current, setCurrent] = useState('0')
-  const [deadline, setDeadline] = useState('2027-12-31')
-  const [priority, setPriority] = useState<Goal['priority']>('Média')
-  function submit(event: FormEvent) {
-    event.preventDefault()
-    const targetValue = Number(target)
-    const currentValue = Number(current)
-    if (!name.trim() || targetValue <= 0 || currentValue < 0 || currentValue > targetValue) return
-    onSave({ name: name.trim(), target: targetValue, current: currentValue, deadline, priority, icon: '/icons/goals.svg' })
-  }
-  return <Modal title="Criar nova meta" description="Dê um nome ao seu objetivo e defina um valor para acompanhar sua evolução." onClose={onClose}>
-    <form className="modal-form" onSubmit={submit}>
-      <label className="field-label">Nome do objetivo<input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex.: Fazer uma viagem" /></label>
-      <div className="form-two-cols"><label className="field-label">Valor desejado (R$)<input required type="number" min="1" step="0.01" value={target} onChange={(e) => setTarget(e.target.value)} placeholder="5000" /></label><label className="field-label">Já economizado (R$)<input type="number" min="0" step="0.01" value={current} onChange={(e) => setCurrent(e.target.value)} /></label></div>
-      <div className="form-two-cols"><label className="field-label">Prazo<input required type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} /></label><label className="field-label">Prioridade<select value={priority} onChange={(e) => setPriority(e.target.value as Goal['priority'])}><option>Alta</option><option>Média</option><option>Baixa</option></select></label></div>
-      <div className="modal-actions"><button type="button" className="button button-ghost" onClick={onClose}>Cancelar</button><button type="submit" className="button button-primary">Criar meta</button></div>
-    </form>
-  </Modal>
+  return totalCents / 100
 }
 
 export default function App() {
-  const [activePage, setActivePage] = useState<Page>('overview')
+  const [activePage, setActivePage] = useState<Page>(() => {
+    const storedPage = readStored<unknown>('compasso:active-page', 'overview')
+    return isPage(storedPage) ? storedPage : 'overview'
+  })
   const [mobileOpen, setMobileOpen] = useState(false)
   const [transactionModal, setTransactionModal] = useState(false)
+  const [editingTransactionId, setEditingTransactionId] = useState<
+    string | null
+  >(null)
+  const [debtModal, setDebtModal] = useState(false)
+  const [editingDebtId, setEditingDebtId] = useState<string | null>(null)
   const [goalModal, setGoalModal] = useState(false)
+  const [editingGoalId, setEditingGoalId] = useState<string | null>(null)
+  const [goalContributionId, setGoalContributionId] = useState<string | null>(
+    null,
+  )
   const [toast, setToast] = useState('')
-  const [theme, setTheme] = useState<Theme>(() => readStored<Theme>('compasso:theme', 'light') === 'dark' ? 'dark' : 'light')
-  const [transactions, setTransactions] = useState<Transaction[]>(() => readStoredRecords('compasso:transactions', legacyDemoTransactions))
-  const [goals, setGoals] = useState<Goal[]>(() => readStoredRecords('compasso:goals', legacyDemoGoals))
+  const [theme, setTheme] = useState<Theme>(getStoredTheme)
+  const recurringOccurrenceLocks = useRef(new Set<string>())
+  const goalContributionLocks = useRef(new Set<string>())
+  const transactionActionLocks = useRef(new Set<string>())
+  const [transactions, setTransactions] = useState<Transaction[]>(() =>
+    normalizeFutureRecurringTransactions(
+      readStoredRecords('compasso:transactions', legacyDemoTransactions),
+      todayISO(),
+    ),
+  )
+  const [recurringTransactions, setRecurringTransactions] = useState<
+    RecurringTransaction[]
+  >(() => readStored('compasso:recurring-transactions', []))
+  const [installmentDebts, setInstallmentDebts] = useState<InstallmentDebt[]>(
+    () => readStored('compasso:installment-debts', []),
+  )
+  const installmentPaymentLocks = useRef(new Map<string, number>())
+  const [today, setToday] = useState(todayISO)
+  const [selectedMonth, setSelectedMonth] = useState(() =>
+    monthKey(todayISO()),
+  )
+  const previousCurrentMonth = useRef(monthKey(todayISO()))
+  const [goals, setGoals] = useState<Goal[]>(() =>
+    readStoredRecords('compasso:goals', legacyDemoGoals),
+  )
 
   useEffect(() => {
+    const interval = window.setInterval(() => setToday(todayISO()), 60000)
+    return () => window.clearInterval(interval)
+  }, [])
+  useEffect(() => {
+    localStorage.removeItem('compasso:opening-balance')
+  }, [])
+  useEffect(() => {
+    const currentMonth = monthKey(today)
+    if (currentMonth !== previousCurrentMonth.current) {
+      setSelectedMonth((selected) =>
+        selected === previousCurrentMonth.current ? currentMonth : selected,
+      )
+      previousCurrentMonth.current = currentMonth
+    }
+  }, [today])
+  useEffect(() => {
     document.documentElement.dataset.theme = theme
-    localStorage.setItem('compasso:theme', theme)
+    localStorage.setItem('compasso:theme', JSON.stringify(theme))
   }, [theme])
-  useEffect(() => { localStorage.setItem('compasso:transactions', JSON.stringify(transactions)) }, [transactions])
-  useEffect(() => { localStorage.setItem('compasso:goals', JSON.stringify(goals)) }, [goals])
+  useEffect(() => {
+    localStorage.setItem('compasso:active-page', JSON.stringify(activePage))
+  }, [activePage])
+  useEffect(() => {
+    localStorage.setItem('compasso:transactions', JSON.stringify(transactions))
+    recurringOccurrenceLocks.current.clear()
+    transactionActionLocks.current.clear()
+  }, [transactions])
+  useEffect(() => {
+    localStorage.setItem(
+      'compasso:recurring-transactions',
+      JSON.stringify(recurringTransactions),
+    )
+  }, [recurringTransactions])
+  useEffect(() => {
+    localStorage.setItem(
+      'compasso:installment-debts',
+      JSON.stringify(installmentDebts),
+    )
+  }, [installmentDebts])
+  useEffect(() => {
+    for (const [id, paidInstallments] of installmentPaymentLocks.current) {
+      const debt = installmentDebts.find((item) => item.id === id)
+      if (!debt || debt.paidInstallments !== paidInstallments) {
+        installmentPaymentLocks.current.delete(id)
+      }
+    }
+  }, [installmentDebts])
+  useEffect(() => {
+    localStorage.setItem('compasso:goals', JSON.stringify(goals))
+    goalContributionLocks.current.clear()
+  }, [goals])
   useEffect(() => {
     const navigateMovements = () => setActivePage('movements')
     const navigateSettings = () => setActivePage('settings')
     window.addEventListener('compasso:navigate-movements', navigateMovements)
     window.addEventListener('compasso:navigate-settings', navigateSettings)
     return () => {
-      window.removeEventListener('compasso:navigate-movements', navigateMovements)
+      window.removeEventListener(
+        'compasso:navigate-movements',
+        navigateMovements,
+      )
       window.removeEventListener('compasso:navigate-settings', navigateSettings)
     }
   }, [])
@@ -780,27 +349,723 @@ export default function App() {
     return () => window.clearTimeout(timeout)
   }, [toast])
 
-  const income = transactions.filter((item) => item.type === 'Entrada').reduce((sum, item) => sum + item.amount, 0)
-  const expenses = transactions.filter((item) => item.type === 'Saída').reduce((sum, item) => sum + item.amount, 0)
-  const balance = income - expenses
+  const selectedMonthTransactions = transactions.filter(
+    (item) =>
+      monthKey(item.date) === selectedMonth &&
+      item.date <= today &&
+      item.status !== 'pending',
+  )
+  const income = selectedMonthTransactions
+    .filter((item) => item.type === 'Entrada')
+    .reduce((sum, item) => sum + item.amount, 0)
+  const expenses = selectedMonthTransactions
+    .filter((item) => item.type === 'Saída')
+    .reduce((sum, item) => sum + item.amount, 0)
+  const currentMonthKey = monthKey(today)
+  const currentAccountBalance =
+    getAccountBalanceAtDate(transactions, today) -
+    getGoalContributionsThroughDate(goals, today)
+  const currentMonthTransactions = transactions.filter(
+    (item) =>
+      monthKey(item.date) === currentMonthKey &&
+      item.date <= today &&
+      item.status !== 'pending',
+  )
+  const currentMonthIncome = currentMonthTransactions
+    .filter((item) => item.type === 'Entrada')
+    .reduce((sum, item) => sum + item.amount, 0)
+  const currentMonthExpenses = currentMonthTransactions
+    .filter((item) => item.type === 'Saída')
+    .reduce((sum, item) => sum + item.amount, 0)
+  const currentMonthInstallmentForecast = getMonthlyDebtForecast(
+    installmentDebts,
+    currentMonthKey,
+  )
+  const recurringForecast = getRecurringForecastForMonth(
+    recurringTransactions,
+    transactions,
+    currentMonthKey,
+    today,
+  )
+  const currentMonthRecurringForecast = recurringForecast
+  const selectedMonthInstallmentForecast = getMonthlyDebtForecast(
+    installmentDebts,
+    selectedMonth,
+  )
+  const selectedMonthRecurringPlan = getRecurringPlanForMonth(
+    recurringTransactions,
+    transactions,
+    selectedMonth,
+    today,
+  )
+  const selectedMonthPlannedTransactions = transactions.filter((item) => {
+    if (item.status === 'pending' && item.recurringId) return false
+    const plannedDate = item.recurringId
+      ? item.recurringOccurrenceDate ?? item.date
+      : item.date
+    return monthKey(plannedDate) === selectedMonth
+  })
+  const selectedMonthPendingTransactions = transactions.filter(
+    (item) =>
+      !item.recurringId &&
+      monthKey(item.date) === selectedMonth &&
+      (item.status === 'pending' || item.date > today),
+  )
+  const pendingIncome =
+    selectedMonthRecurringPlan.income +
+    selectedMonthPendingTransactions
+      .filter((item) => item.type === 'Entrada')
+      .reduce((sum, item) => sum + item.amount, 0)
+  const pendingExpenses =
+    selectedMonthRecurringPlan.expenses +
+    selectedMonthPendingTransactions
+      .filter((item) => item.type === 'Saída')
+      .reduce((sum, item) => sum + item.amount, 0) +
+    selectedMonthInstallmentForecast
+  const plannedIncome =
+    selectedMonthPlannedTransactions
+      .filter((item) => item.type === 'Entrada')
+      .reduce((sum, item) => sum + item.amount, 0) +
+    selectedMonthRecurringPlan.income
+  const plannedExpenses =
+    selectedMonthPlannedTransactions
+      .filter((item) => item.type === 'Saída')
+      .reduce((sum, item) => sum + item.amount, 0) +
+    selectedMonthRecurringPlan.expenses +
+    selectedMonthInstallmentForecast
+  const selectedMonthGoalContributions = getGoalContributionsForMonth(
+    goals,
+    selectedMonth,
+  )
+  const pendingRecurringOccurrences = getPendingRecurringOccurrences(
+    recurringTransactions,
+    transactions,
+    today,
+  )
+  const pendingRecurringArrears = pendingRecurringOccurrences
+    .filter((item) => item.date < today)
+    .reduce(
+      (total, item) =>
+        total + (item.type === 'Entrada' ? item.amount : -item.amount),
+      0,
+    )
+  const scheduledTransactionNet = transactions
+    .filter(
+      (item) =>
+        monthKey(item.date) === currentMonthKey &&
+        item.date > today &&
+        item.status !== 'pending',
+    )
+    .reduce(
+      (total, item) =>
+        total + (item.type === 'Entrada' ? item.amount : -item.amount),
+      0,
+    )
+  const scheduledTransactionIncome = transactions
+    .filter(
+      (item) =>
+        item.type === 'Entrada' &&
+        monthKey(item.date) === currentMonthKey &&
+        item.date > today &&
+        item.status !== 'pending',
+    )
+    .reduce((total, item) => total + item.amount, 0)
+  const scheduledTransactionExpenses = transactions
+    .filter(
+      (item) =>
+        item.type === 'Saída' &&
+        monthKey(item.date) === currentMonthKey &&
+        item.date > today &&
+        item.status !== 'pending',
+    )
+    .reduce((total, item) => total + item.amount, 0)
+  const currentMonthProjectedBalance =
+    currentAccountBalance +
+    currentMonthRecurringForecast.income -
+    currentMonthRecurringForecast.expenses +
+    pendingRecurringArrears +
+    scheduledTransactionNet -
+    currentMonthInstallmentForecast
 
-  function addTransaction(item: Omit<Transaction, 'id'>) {
-    setTransactions((current) => [{ ...item, id: crypto.randomUUID() }, ...current])
+  function saveTransaction(
+    item: Omit<Transaction, 'id' | 'recurringId' | 'recurringOccurrenceDate'>,
+    repeatsMonthly: boolean,
+    flexibleDate: boolean,
+  ) {
+    if (editingTransactionId) {
+      setTransactions((current) =>
+        current.map((transaction) =>
+          transaction.id === editingTransactionId
+            ? {
+                ...transaction,
+                ...item,
+                recurringId: transaction.recurringId,
+                recurringOccurrenceDate: transaction.recurringId
+                  ? transaction.recurringOccurrenceDate ?? transaction.date
+                  : undefined,
+              }
+            : transaction,
+        ),
+      )
+      setEditingTransactionId(null)
+      setTransactionModal(false)
+      setToast('Movimentação atualizada.')
+      return
+    }
+    if (repeatsMonthly) {
+      const recurring: RecurringTransaction = {
+        ...item,
+        id: crypto.randomUUID(),
+        startDate: item.date,
+        dayOfMonth: flexibleDate ? undefined : Number(item.date.slice(-2)),
+        flexibleDate: flexibleDate || undefined,
+      }
+      setRecurringTransactions((current) => [...current, recurring])
+      setToast(
+        item.type === 'Entrada'
+          ? 'Renda fixa cadastrada e incluída no planejamento mensal.'
+          : `Despesa fixa cadastrada. Próxima previsão: ${dateBR(getNextDueDate(recurring, today))}.`,
+      )
+    } else {
+      setTransactions((current) => [
+        { ...item, id: crypto.randomUUID() },
+        ...current,
+      ])
+      setToast('Movimentação adicionada com sucesso.')
+    }
     setTransactionModal(false)
-    setToast('Movimentação adicionada com sucesso.')
   }
-  function addGoal(goal: Omit<Goal, 'id'>) {
-    setGoals((current) => [...current, { ...goal, id: crypto.randomUUID() }])
+  function saveGoal(goal: Omit<Goal, 'id'>) {
+    if (editingGoalId) {
+      setGoals((current) =>
+        current.map((item) =>
+          item.id === editingGoalId
+            ? {
+                ...item,
+                ...goal,
+                current: item.current,
+                contributions: item.contributions,
+                icon: item.icon,
+              }
+            : item,
+        ),
+      )
+      setEditingGoalId(null)
+      setGoalModal(false)
+      setToast('Meta atualizada. O histórico de aportes foi mantido.')
+      return
+    }
+    setGoals((current) => [
+      ...current,
+      {
+        ...goal,
+        contributions: goal.contributions ?? [],
+        id: crypto.randomUUID(),
+      },
+    ])
     setGoalModal(false)
     setToast('Meta criada com sucesso.')
   }
+  function confirmRecurringOccurrence(
+    recurringId: string,
+    occurrenceDate: string,
+  ) {
+    if (!isValidDate(occurrenceDate) || occurrenceDate > today) {
+      setToast('Só é possível confirmar uma ocorrência prevista até hoje.')
+      return
+    }
+    const recurring = recurringTransactions.find(
+      (item) => item.id === recurringId,
+    )
+    if (!recurring) {
+      setToast('Essa recorrência não está mais cadastrada.')
+      return
+    }
+    if (recurring.skippedDates?.includes(occurrenceDate)) {
+      setToast('Reative a ocorrência antes de marcá-la como paga.')
+      return
+    }
+    const occurrenceKey = `${recurringId}:${occurrenceDate}`
+    if (recurringOccurrenceLocks.current.has(occurrenceKey)) return
+    recurringOccurrenceLocks.current.add(occurrenceKey)
+    if (
+      transactions.some(
+        (item) =>
+          item.recurringId === recurringId &&
+          (item.recurringOccurrenceDate ?? item.date) === occurrenceDate &&
+          item.status !== 'pending',
+      )
+    ) {
+      recurringOccurrenceLocks.current.delete(occurrenceKey)
+      return
+    }
+    const newTransactionId = crypto.randomUUID()
+    setTransactions((current) => {
+      const matchingOccurrences = current.filter(
+        (item) =>
+          item.recurringId === recurringId &&
+          (item.recurringOccurrenceDate ?? item.date) === occurrenceDate,
+      )
+      if (matchingOccurrences.some((item) => item.status !== 'pending')) {
+        return current
+      }
+      const pendingOccurrence = matchingOccurrences[0]
+      if (pendingOccurrence) {
+        return current.map((item) =>
+          item.id === pendingOccurrence.id
+            ? { ...item, date: today, status: 'completed' }
+            : item,
+        )
+      }
+      return [
+        {
+          id: newTransactionId,
+          recurringId,
+          recurringOccurrenceDate: occurrenceDate,
+          description: recurring.description,
+          category: recurring.category,
+          date: today,
+          type: recurring.type,
+          amount: recurring.amount,
+          status: 'completed',
+        },
+        ...current,
+      ]
+    })
+    setToast(
+      `${recurring.type === 'Entrada' ? 'Receita marcada como recebida' : 'Despesa marcada como paga'} na data prevista.`,
+    )
+  }
+  function undoRecurringOccurrence(
+    recurringId: string,
+    occurrenceDate: string,
+  ) {
+    const transaction = transactions.find(
+      (item) =>
+        item.recurringId === recurringId &&
+        item.status !== 'pending' &&
+        (item.recurringOccurrenceDate ?? item.date) === occurrenceDate,
+    )
+    if (!transaction) return
+    setTransactions((current) =>
+      current.map((item) =>
+        item.id === transaction.id
+          ? { ...item, date: occurrenceDate, status: 'pending' as const }
+          : item,
+      ),
+    )
+    setRecurringTransactions((current) =>
+      current.map((item) =>
+        item.id === recurringId
+          ? {
+              ...item,
+              skippedDates: (item.skippedDates ?? []).filter(
+                (date) => date !== occurrenceDate,
+              ),
+            }
+          : item,
+      ),
+    )
+    setToast('Marcação desfeita; a ocorrência voltou a ficar pendente.')
+  }
+  function skipRecurringOccurrence(
+    recurringId: string,
+    occurrenceDate: string,
+  ) {
+    if (!isValidDate(occurrenceDate) || occurrenceDate > today) return
+    const recurring = recurringTransactions.find(
+      (item) => item.id === recurringId,
+    )
+    if (!recurring) return
+    if (
+      transactions.some(
+        (item) =>
+          item.recurringId === recurringId &&
+          item.status !== 'pending' &&
+          (item.recurringOccurrenceDate ?? item.date) === occurrenceDate,
+      )
+    ) {
+      setToast('Desfaça o pagamento antes de marcar como não ocorrida.')
+      return
+    }
+    setRecurringTransactions((current) =>
+      current.map((item) =>
+        item.id === recurringId
+          ? {
+              ...item,
+              skippedDates: [
+                ...new Set([...(item.skippedDates ?? []), occurrenceDate]),
+              ],
+            }
+          : item,
+      ),
+    )
+    setToast('Ocorrência ignorada; a recorrência continua ativa.')
+  }
+  function restoreRecurringOccurrence(
+    recurringId: string,
+    occurrenceDate: string,
+  ) {
+    setRecurringTransactions((current) =>
+      current.map((item) =>
+        item.id === recurringId
+          ? {
+              ...item,
+              skippedDates: (item.skippedDates ?? []).filter(
+                (date) => date !== occurrenceDate,
+              ),
+            }
+          : item,
+      ),
+    )
+    setToast('Ocorrência reativada e incluída novamente no planejamento.')
+  }
+  function editTransaction(id: string) {
+    setEditingTransactionId(id)
+    setTransactionModal(true)
+  }
+  function addGoalContribution(id: string, amount: number) {
+    if (goalContributionLocks.current.has(id)) return
+    goalContributionLocks.current.add(id)
+    const goal = goals.find((item) => item.id === id)
+    if (!goal) {
+      goalContributionLocks.current.delete(id)
+      return
+    }
+    const amountCents = Math.round(amount * 100)
+    const currentCents = Math.round(goal.current * 100)
+    const targetCents = Math.round(goal.target * 100)
+    if (amountCents <= 0 || currentCents + amountCents > targetCents) {
+      goalContributionLocks.current.delete(id)
+      setToast(
+        'O valor do aporte não pode ultrapassar o que falta para a meta.',
+      )
+      return
+    }
+    const contribution: GoalContribution = {
+      id: crypto.randomUUID(),
+      amount: amountCents / 100,
+      date: today,
+    }
+    setGoals((current) =>
+      current.map((item) =>
+        item.id === id
+          ? {
+              ...item,
+              current: (currentCents + amountCents) / 100,
+              contributions: [...(item.contributions ?? []), contribution],
+            }
+          : item,
+      ),
+    )
+    setGoalContributionId(null)
+    setToast('Aporte adicionado à meta.')
+  }
+  function undoGoalContribution(goalId: string, contributionId: string) {
+    const goal = goals.find((item) => item.id === goalId)
+    const contribution = goal?.contributions?.find(
+      (item) => item.id === contributionId,
+    )
+    if (!goal || !contribution) return
+    const contributionCents = Math.round(contribution.amount * 100)
+    setGoals((current) =>
+      current.map((item) => {
+        if (item.id !== goalId) return item
+        const currentContribution = item.contributions?.find(
+          (entry) => entry.id === contributionId,
+        )
+        if (!currentContribution) return item
+        return {
+          ...item,
+          current:
+            Math.max(
+              0,
+              Math.round(item.current * 100) -
+                Math.round(currentContribution.amount * 100),
+            ) / 100,
+          contributions: (item.contributions ?? []).filter(
+            (entry) => entry.id !== contributionId,
+          ),
+        }
+      }),
+    )
+    setToast(
+      `Aporte de ${currency(contributionCents / 100)} removido; o saldo disponível foi atualizado.`,
+    )
+  }
+  function saveInstallmentDebt(debt: Omit<InstallmentDebt, 'id'>) {
+    if (editingDebtId) {
+      setInstallmentDebts((current) =>
+        current.map((item) =>
+          item.id === editingDebtId ? { ...item, ...debt } : item,
+        ),
+      )
+      setEditingDebtId(null)
+      setDebtModal(false)
+      setToast('Parcelamento atualizado. Pagamentos registrados foram mantidos.')
+      return
+    }
+    setInstallmentDebts((current) => [
+      ...current,
+      { ...debt, id: crypto.randomUUID() },
+    ])
+    setDebtModal(false)
+    setToast('Parcelamento cadastrado com sucesso.')
+  }
+  function recordInstallmentPayment(id: string) {
+    const debt = installmentDebts.find((item) => item.id === id)
+    if (
+      !debt ||
+      debt.paidInstallments >= debt.installmentCount ||
+      installmentPaymentLocks.current.has(id)
+    )
+      return
+    installmentPaymentLocks.current.set(id, debt.paidInstallments)
+    const installmentNumber = debt.paidInstallments + 1
+    const amount = getInstallmentAmount(debt, installmentNumber)
+    setTransactions((current) => [
+      {
+        id: crypto.randomUUID(),
+        description: `${debt.description} - parcela ${installmentNumber}/${debt.installmentCount}`,
+        category: 'Parcelamentos e Dívidas',
+        date: today,
+        type: 'Saída',
+        amount,
+        installmentDebtId: id,
+        installmentNumber,
+        installmentPaidCountBefore: debt.paidInstallments,
+        installmentDueDateBefore: debt.dueDate,
+      },
+      ...current,
+    ])
+    setInstallmentDebts((current) =>
+      current.map((item) =>
+        item.id === id
+          ? {
+              ...item,
+              paidInstallments: item.paidInstallments + 1,
+              dueDate: getInstallmentDueDate(item, 1),
+            }
+          : item,
+      ),
+    )
+    setToast('Pagamento registrado nas movimentações.')
+  }
+  function settleInstallmentDebtEarly(id: string) {
+    const debt = installmentDebts.find((item) => item.id === id)
+    if (
+      !debt ||
+      debt.paidInstallments >= debt.installmentCount ||
+      installmentPaymentLocks.current.has(id)
+    )
+      return
+    installmentPaymentLocks.current.set(id, debt.paidInstallments)
+    const remainingAmount = getRemainingDebtAmount(debt)
+    const remainingCount = debt.installmentCount - debt.paidInstallments
+    if (
+      !window.confirm(
+        `Registrar a quitação antecipada de ${debt.description} pelo total das ${remainingCount} parcelas restantes (${currency(remainingAmount)})? O cálculo não considera descontos da instituição.`,
+      )
+    ) {
+      installmentPaymentLocks.current.delete(id)
+      return
+    }
+    setTransactions((current) => [
+      {
+        id: crypto.randomUUID(),
+        description: `Quitação antecipada - ${debt.description}`,
+        category: 'Parcelamentos e Dívidas',
+        date: today,
+        type: 'Saída',
+        amount: remainingAmount,
+        installmentDebtId: id,
+        installmentPaidCountBefore: debt.paidInstallments,
+        installmentDueDateBefore: debt.dueDate,
+      },
+      ...current,
+    ])
+    setInstallmentDebts((current) =>
+      current.map((item) =>
+        item.id === id
+          ? { ...item, paidInstallments: item.installmentCount }
+          : item,
+      ),
+    )
+    setToast('Quitação antecipada registrada nas movimentações.')
+  }
+  function deleteInstallmentDebt(id: string) {
+    const debt = installmentDebts.find((item) => item.id === id)
+    if (
+      !debt ||
+      !window.confirm(
+        `Excluir o parcelamento "${debt.description}"? Pagamentos já registrados continuam no histórico.`,
+      )
+    )
+      return
+    setInstallmentDebts((current) => current.filter((item) => item.id !== id))
+    setToast('Parcelamento excluído.')
+  }
+  function editInstallmentDebt(id: string) {
+    setEditingDebtId(id)
+    setDebtModal(true)
+  }
+  function getInstallmentPaymentRollback(transaction: Transaction) {
+    const possibleDebts = transaction.installmentDebtId
+      ? installmentDebts.filter(
+          (debt) => debt.id === transaction.installmentDebtId,
+        )
+      : transaction.category === 'Parcelamentos e Dívidas'
+        ? installmentDebts
+        : []
+
+    for (const debt of possibleDebts) {
+      const regularPaymentMatch = transaction.installmentNumber
+        ? transaction.installmentNumber <= debt.installmentCount
+        : transaction.description.startsWith(`${debt.description} - parcela `)
+      const earlySettlementMatch =
+        transaction.installmentDebtId && !transaction.installmentNumber
+          ? transaction.installmentPaidCountBefore !== undefined
+          : transaction.description === `Quitação antecipada - ${debt.description}`
+
+      if (regularPaymentMatch) {
+        const installmentNumber =
+          transaction.installmentNumber ??
+          Number(
+            transaction.description
+              .slice(`${debt.description} - parcela `.length)
+              .split('/')[0],
+          )
+        const paidCountBefore =
+          transaction.installmentPaidCountBefore ?? installmentNumber - 1
+        const expectedPaidCount = paidCountBefore + 1
+        return {
+          debt,
+          paidCountBefore,
+          expectedPaidCount,
+          dueDateBefore:
+            transaction.installmentDueDateBefore ??
+            getInstallmentDueDate(debt, -1),
+          canUndo:
+            installmentNumber === expectedPaidCount &&
+            debt.paidInstallments === expectedPaidCount,
+        }
+      }
+
+      if (earlySettlementMatch) {
+        let paidCountBefore = transaction.installmentPaidCountBefore
+        if (paidCountBefore === undefined) {
+          paidCountBefore = Array.from(
+            { length: debt.installmentCount },
+            (_, index) => index,
+          ).find(
+            (paidCount) =>
+              Math.round(
+                getRemainingDebtAmount({
+                  ...debt,
+                  paidInstallments: paidCount,
+                }) * 100,
+              ) === Math.round(transaction.amount * 100),
+          )
+        }
+        return {
+          debt,
+          paidCountBefore,
+          expectedPaidCount: debt.installmentCount,
+          dueDateBefore: transaction.installmentDueDateBefore ?? debt.dueDate,
+          canUndo:
+            paidCountBefore !== undefined &&
+            debt.paidInstallments === debt.installmentCount,
+        }
+      }
+    }
+
+    return undefined
+  }
   function deleteTransaction(id: string) {
+    const transaction = transactions.find((item) => item.id === id)
+    if (!transaction || transactionActionLocks.current.has(id)) return
+    transactionActionLocks.current.add(id)
+
+    if (transaction?.recurringId) {
+      const occurrenceDate =
+        transaction.recurringOccurrenceDate ?? transaction.date
+      if (transaction.status === 'pending') {
+        transactionActionLocks.current.delete(id)
+        return
+      }
+      setTransactions((current) =>
+        current.map((item) =>
+          item.id === id
+            ? { ...item, date: occurrenceDate, status: 'pending' as const }
+            : item,
+        ),
+      )
+      setRecurringTransactions((current) =>
+        current.map((item) =>
+          item.id === transaction.recurringId
+            ? {
+                ...item,
+                skippedDates: (item.skippedDates ?? []).filter(
+                  (date) => date !== occurrenceDate,
+                ),
+              }
+            : item,
+        ),
+      )
+      setToast('Pagamento removido; a ocorrência voltou a ficar pendente.')
+      return
+    }
+
+    const installmentRollback = getInstallmentPaymentRollback(transaction)
+    if (installmentRollback) {
+      const paidCountBefore = installmentRollback.paidCountBefore
+      if (
+        !installmentRollback.canUndo ||
+        paidCountBefore === undefined
+      ) {
+        transactionActionLocks.current.delete(id)
+        setToast(
+          'Desfaça os pagamentos mais recentes do parcelamento antes de remover esta parcela.',
+        )
+        return
+      }
+      setInstallmentDebts((current) =>
+        current.map((debt) =>
+          debt.id === installmentRollback.debt.id
+            ? {
+                ...debt,
+                paidInstallments: paidCountBefore,
+                dueDate: installmentRollback.dueDateBefore,
+              }
+            : debt,
+        ),
+      )
+      setTransactions((current) => current.filter((item) => item.id !== id))
+      setToast('Pagamento desfeito; o saldo e o parcelamento foram atualizados.')
+      return
+    }
+
     setTransactions((current) => current.filter((item) => item.id !== id))
     setToast('Movimentação removida.')
   }
+  function deleteRecurringTransaction(id: string) {
+    setRecurringTransactions((current) =>
+      current.filter((item) => item.id !== id),
+    )
+    setToast('Recorrência encerrada. Os lançamentos anteriores foram mantidos.')
+  }
   function exportData() {
-    const data = { exportedAt: new Date().toISOString(), app: 'Compasso', transactions, goals }
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+    const data = {
+      exportedAt: new Date().toISOString(),
+      app: 'Compasso',
+      transactions,
+      recurringTransactions,
+      installmentDebts,
+      goals,
+    }
+    const blob = new Blob([JSON.stringify(data, null, 2)], {
+      type: 'application/json',
+    })
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
@@ -811,33 +1076,223 @@ export default function App() {
   }
   async function importData(file: File) {
     try {
-      const parsed = JSON.parse(await file.text()) as { transactions?: Transaction[]; goals?: Goal[] }
-      if (!Array.isArray(parsed.transactions) || !Array.isArray(parsed.goals)) throw new Error('Arquivo inválido')
-      setTransactions(parsed.transactions)
-      setGoals(parsed.goals)
+      const parsed: unknown = JSON.parse(await file.text())
+      if (!isRecord(parsed)) throw new Error('Arquivo inválido')
+
+      const importedTransactions = parsed.transactions
+      const importedRecurring = parsed.recurringTransactions ?? []
+      const importedDebts = parsed.installmentDebts ?? []
+      const importedGoals = parsed.goals
+      if (
+        !Array.isArray(importedTransactions) ||
+        !importedTransactions.every(isTransaction) ||
+        !Array.isArray(importedRecurring) ||
+        !importedRecurring.every(isRecurringTransaction) ||
+        !Array.isArray(importedDebts) ||
+        !importedDebts.every(isInstallmentDebt) ||
+        !Array.isArray(importedGoals) ||
+        !importedGoals.every(isGoal)
+      ) {
+        throw new Error('Arquivo inválido')
+      }
+
+      setTransactions(
+        normalizeFutureRecurringTransactions(importedTransactions, today),
+      )
+      setRecurringTransactions(importedRecurring)
+      setInstallmentDebts(importedDebts)
+      setGoals(importedGoals)
       setToast('Backup importado com sucesso.')
     } catch {
       setToast('Não foi possível importar. Verifique o arquivo JSON.')
     }
   }
 
+  function openNewTransaction() {
+    setEditingTransactionId(null)
+    setTransactionModal(true)
+  }
+
+  function openNewGoal() {
+    setEditingGoalId(null)
+    setGoalModal(true)
+  }
+
+  const contributionGoal = goals.find((goal) => goal.id === goalContributionId)
+  const transactionBeingEdited = transactions.find(
+    (item) => item.id === editingTransactionId,
+  )
+  const goalBeingEdited = goals.find((goal) => goal.id === editingGoalId)
+  const debtBeingEdited = installmentDebts.find(
+    (debt) => debt.id === editingDebtId,
+  )
+
   return (
-    <div className="app-shell">
-      <Sidebar activePage={activePage} onNavigate={setActivePage} mobileOpen={mobileOpen} onClose={() => setMobileOpen(false)} />
-      <main className="main-area">
-        <PageHeader page={activePage} onMenu={() => setMobileOpen(true)} onAdd={() => setTransactionModal(true)} />
-        {activePage === 'overview' && <OverviewPage transactions={transactions} goals={goals} income={income} expenses={expenses} balance={balance} onGoGoals={() => setActivePage('goals')} />}
-        {activePage === 'movements' && <MovementsPage transactions={transactions} onDelete={deleteTransaction} />}
-        {activePage === 'planning' && <PlanningPage income={income} expenses={expenses} balance={balance} goals={goals} onGoGoals={() => setActivePage('goals')} />}
-        {activePage === 'goals' && <GoalsPage goals={goals} onAddGoal={() => setGoalModal(true)} />}
-        {activePage === 'simulator' && <SimulatorPage balance={balance} />}
-        {activePage === 'assistant' && <AssistantPage balance={balance} />}
-        {activePage === 'settings' && <SettingsPage onExport={exportData} onImport={importData} theme={theme} onThemeChange={setTheme} />}
-        <footer className="main-footer"><span>© 2026 Compasso</span><span>Seu planejamento começa com um passo.</span></footer>
+    <div className='app-shell'>
+      <Sidebar
+        activePage={activePage}
+        onNavigate={setActivePage}
+        mobileOpen={mobileOpen}
+        onClose={() => setMobileOpen(false)}
+      />
+      <main
+        className={`main-area${activePage === 'assistant' ? ' main-area-assistant' : ''}`}
+      >
+        <PageHeader
+          page={activePage}
+          onMenu={() => setMobileOpen(true)}
+          onAdd={openNewTransaction}
+          onAddDebt={() => setDebtModal(true)}
+          selectedMonth={selectedMonth}
+          onMonthChange={setSelectedMonth}
+        />
+        {activePage === 'overview' && (
+          <OverviewPage
+            transactions={transactions}
+            recurringTransactions={recurringTransactions}
+            installmentDebts={installmentDebts}
+            goals={goals}
+            selectedMonth={selectedMonth}
+            income={income}
+            expenses={expenses}
+            pendingIncome={pendingIncome}
+            pendingExpenses={pendingExpenses}
+            goalContributions={selectedMonthGoalContributions}
+            plannedIncome={plannedIncome}
+            plannedExpenses={plannedExpenses}
+            today={today}
+            onGoGoals={() => setActivePage('goals')}
+          />
+        )}
+        {(activePage === 'movements' || activePage === 'income') && (
+          <MovementsPage
+            key={activePage}
+            transactions={transactions}
+            recurringTransactions={recurringTransactions}
+            today={today}
+            selectedMonth={selectedMonth}
+            flowType={activePage === 'income' ? 'Entrada' : 'Saída'}
+            onDelete={deleteTransaction}
+            onEdit={editTransaction}
+            onConfirmOccurrence={confirmRecurringOccurrence}
+            onUndoOccurrence={undoRecurringOccurrence}
+            onSkipOccurrence={skipRecurringOccurrence}
+            onRestoreOccurrence={restoreRecurringOccurrence}
+            onDeleteRecurring={deleteRecurringTransaction}
+          />
+        )}
+        {activePage === 'planning' && (
+          <PlanningPage
+            income={income}
+            expenses={expenses}
+            plannedIncome={plannedIncome}
+            plannedExpenses={plannedExpenses}
+            pendingIncome={pendingIncome}
+            pendingExpenses={pendingExpenses}
+            pendingRecurring={{
+              income: selectedMonthRecurringPlan.income,
+              expenses: selectedMonthRecurringPlan.expenses,
+            }}
+            installmentForecast={selectedMonthInstallmentForecast}
+            goalContributions={selectedMonthGoalContributions}
+            goals={goals}
+            onGoGoals={() => setActivePage('goals')}
+          />
+        )}
+        {activePage === 'debts' && (
+          <InstallmentDebtsPage
+            debts={installmentDebts}
+            today={today}
+            onRecordPayment={recordInstallmentPayment}
+            onSettleEarly={settleInstallmentDebtEarly}
+            onEdit={editInstallmentDebt}
+            onDelete={deleteInstallmentDebt}
+          />
+        )}
+        {activePage === 'goals' && (
+          <GoalsPage
+            goals={goals}
+            onAddGoal={openNewGoal}
+            onEditGoal={(id) => {
+              setEditingGoalId(id)
+              setGoalModal(true)
+            }}
+            onAddContribution={setGoalContributionId}
+            onRemoveContribution={undoGoalContribution}
+          />
+        )}
+        {activePage === 'simulator' && <SimulatorPage balance={currentMonthProjectedBalance} />}
+        {activePage === 'assistant' && (
+          <AssistantPage
+            transactions={transactions}
+            recurringTransactions={recurringTransactions}
+            installmentDebts={installmentDebts}
+            goals={goals}
+            today={today}
+          />
+        )}
+        {activePage === 'settings' && (
+          <SettingsPage
+            onExport={exportData}
+            onImport={importData}
+            theme={theme}
+            onThemeChange={setTheme}
+          />
+        )}
+        <footer className='main-footer'>
+          <span>© 2026 Compasso</span>
+          <span>Seu planejamento começa com um passo.</span>
+        </footer>
       </main>
-      {transactionModal && <TransactionModal onClose={() => setTransactionModal(false)} onSave={addTransaction} />}
-      {goalModal && <GoalModal onClose={() => setGoalModal(false)} onSave={addGoal} />}
-      {toast && <div className="toast-message" role="status">{toast}</div>}
+      {transactionModal && (
+        <TransactionModal
+          initialTransaction={transactionBeingEdited}
+          fixedType={
+            activePage === 'income'
+              ? 'Entrada'
+              : activePage === 'movements'
+                ? 'Saída'
+                : undefined
+          }
+          onClose={() => {
+            setTransactionModal(false)
+            setEditingTransactionId(null)
+          }}
+          onSave={saveTransaction}
+        />
+      )}
+      {debtModal && (
+        <InstallmentDebtModal
+          initialDebt={debtBeingEdited}
+          onClose={() => {
+            setDebtModal(false)
+            setEditingDebtId(null)
+          }}
+          onSave={saveInstallmentDebt}
+        />
+      )}
+      {goalModal && (
+        <GoalModal
+          initialGoal={goalBeingEdited}
+          onClose={() => {
+            setGoalModal(false)
+            setEditingGoalId(null)
+          }}
+          onSave={saveGoal}
+        />
+      )}
+      {contributionGoal && (
+        <GoalContributionModal
+          goal={contributionGoal}
+          onClose={() => setGoalContributionId(null)}
+          onSave={(amount) => addGoalContribution(contributionGoal.id, amount)}
+        />
+      )}
+      {toast && (
+        <div className='toast-message' role='status'>
+          {toast}
+        </div>
+      )}
     </div>
   )
 }

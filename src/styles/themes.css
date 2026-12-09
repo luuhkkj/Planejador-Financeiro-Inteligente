@@ -27,6 +27,62 @@
   background: #192720;
 }
 
+:root[data-theme='dark'] .debt-card-heading h2, :root[data-theme='dark'] .debt-metrics strong, :root[data-theme='dark'] .debt-progress-label, :root[data-theme='dark'] .debt-progress-amounts strong, :root[data-theme='dark'] .debt-empty-state h2 {
+  color: #E3EEE7;
+}
+
+:root[data-theme='dark'] .debt-card-heading p, :root[data-theme='dark'] .debt-metrics span, :root[data-theme='dark'] .debt-progress-amounts span, :root[data-theme='dark'] .debt-empty-state p, :root[data-theme='dark'] .debt-remaining-note {
+  color: #A0B1A7;
+}
+
+:root[data-theme='dark'] .debt-installment-preview {
+  color: #A0B1A7;
+  background: #142019;
+}
+
+:root[data-theme='dark'] .debt-installment-preview strong {
+  color: #E3EEE7;
+}
+
+:root[data-theme='dark'] .goal-contribution-history strong {
+  color: #E3EEE7;
+}
+
+:root[data-theme='dark'] .goal-contribution-history, :root[data-theme='dark'] .goal-contribution-hint {
+  color: #A0B1A7;
+}
+
+:root[data-theme='dark'] .goal-contribution-balance {
+  color: #A0B1A7;
+  background: #142019;
+}
+
+:root[data-theme='dark'] .goal-contribution-balance strong {
+  color: #E3EEE7;
+}
+
+:root[data-theme='dark'] .recurring-toggle {
+  background: #142019;
+}
+
+:root[data-theme='dark'] .recurring-toggle strong, :root[data-theme='dark'] .recurring-row > div strong, :root[data-theme='dark'] .recurring-row > strong {
+  color: #E3EEE7;
+}
+
+:root[data-theme='dark'] .today-date, :root[data-theme='dark'] .recurring-row > div span, :root[data-theme='dark'] .recurring-due {
+  color: #A0B1A7;
+}
+
+:root[data-theme='dark'] .recurring-paid-status {
+  color: #86D6A9;
+  background: #1D3A2C;
+}
+
+:root[data-theme='dark'] .recurring-pending-status {
+  color: #E8C878;
+  background: #3B321D;
+}
+
 :root[data-theme='dark'] .month-select, :root[data-theme='dark'] .subtle-select, :root[data-theme='dark'] .select-control, :root[data-theme='dark'] .search-control, :root[data-theme='dark'] .settings-select, :root[data-theme='dark'] .icon-button, :root[data-theme='dark'] .chat-composer, :root[data-theme='dark'] .input-with-prefix, :root[data-theme='dark'] .full-select, :root[data-theme='dark'] .modal-form input, :root[data-theme='dark'] .modal-form select {
   color: #DCE9E1;
   background-color: #142019;

@@ -7,6 +7,35 @@ export type Transaction = {
   date: string
   type: TransactionType
   amount: number
+  recurringId?: string
+  recurringOccurrenceDate?: string
+  status?: 'pending' | 'completed'
+  installmentDebtId?: string
+  installmentNumber?: number
+  installmentPaidCountBefore?: number
+  installmentDueDateBefore?: string
+}
+
+export type RecurringTransaction = {
+  id: string
+  description: string
+  category: string
+  startDate: string
+  dayOfMonth?: number
+  flexibleDate?: boolean
+  type: TransactionType
+  amount: number
+  skippedDates?: string[]
+}
+
+export type InstallmentDebt = {
+  id: string
+  description: string
+  totalAmount: number
+  installmentCount: number
+  paidInstallments: number
+  dueDate: string
+  dueDay: number
 }
 
 export type Goal = {
@@ -17,6 +46,13 @@ export type Goal = {
   deadline: string
   priority: 'Alta' | 'Média' | 'Baixa'
   icon: string
+  contributions?: GoalContribution[]
+}
+
+export type GoalContribution = {
+  id: string
+  amount: number
+  date: string
 }
 
 export const legacyDemoTransactions: Transaction[] = [
@@ -39,6 +75,9 @@ export const legacyDemoGoals: Goal[] = [
 
 export const categoryColors: Record<string, string> = {
   Renda: 'green',
+  Salário: 'green',
+  Freelancer: 'green',
+  '13º': 'green',
   'Renda extra': 'green',
   Moradia: 'blue',
   Alimentação: 'orange',
@@ -47,5 +86,7 @@ export const categoryColors: Record<string, string> = {
   Educação: 'pink',
   Saúde: 'red',
   Lazer: 'teal',
+  'Serviços de assinatura': 'purple',
+  'Parcelamentos e Dívidas': 'red',
   Outros: 'gray',
 }

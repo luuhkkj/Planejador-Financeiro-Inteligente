@@ -1,0 +1,11 @@
+export type Page =
+  | 'overview'
+  | 'movements'
+  | 'income'
+  | 'planning'
+  | 'debts'
+  | 'goals'
+  | 'simulator'
+  | 'assistant'
+  | 'settings'
+export type Theme = 'light' | 'dark'

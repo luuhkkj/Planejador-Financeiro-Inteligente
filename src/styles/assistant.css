@@ -1,10 +1,24 @@
 /*Assistant*/
 
+.main-area-assistant {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
 .assistant-content {
-  max-width: 1160px;
+  max-width: 1600px;
+  width: 100%;
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 .assistant-shell {
+  flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
@@ -14,6 +28,7 @@
 
 .assistant-topline {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -59,7 +74,7 @@
 
 .assistant-identity strong {
   color: #274238;
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .assistant-identity > div:last-child span {
@@ -67,7 +82,7 @@
   align-items: center;
   gap: 6px;
   color: #8C9A92;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .assistant-identity > div:last-child i {
@@ -88,9 +103,9 @@
 }
 
 .chat-messages {
-  min-height: 150px;
-  max-height: 350px;
-  flex: 0 1 auto;
+  min-height: 0;
+  max-height: none;
+  flex: 1 1 0;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -130,13 +145,69 @@
 
 .chat-bubble {
   max-width: min(78%, 720px);
-  padding: 14px 17px;
+  padding: 15px 18px;
   border-radius: 14px 14px 14px 4px;
   color: #4A5B52;
   background: #F1F5F2;
-  font-size: 14px;
-  line-height: 1.6;
+  font-size: 16px;
+  line-height: 1.65;
   white-space: pre-wrap;
+}
+
+.chat-bubble p {
+  margin: 0 0 10px;
+}
+
+.chat-bubble p:last-child,
+.chat-bubble h3:last-child,
+.chat-bubble ul:last-child,
+.chat-bubble ol:last-child,
+.chat-bubble pre:last-child {
+  margin-bottom: 0;
+}
+
+.chat-bubble h1,
+.chat-bubble h2,
+.chat-bubble h3,
+.chat-bubble h4,
+.chat-bubble h5,
+.chat-bubble h6 {
+  margin: 0 0 8px;
+  color: #355347;
+  font-size: 1em;
+  line-height: 1.4;
+}
+
+.chat-bubble ul,
+.chat-bubble ol {
+  margin: 0 0 10px;
+  padding-left: 22px;
+}
+
+.chat-bubble li + li {
+  margin-top: 4px;
+}
+
+.chat-bubble code {
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: rgba(35, 139, 99, .1);
+  font-size: .9em;
+}
+
+.chat-bubble pre {
+  max-width: 100%;
+  margin: 0 0 10px;
+  padding: 10px;
+  overflow-x: auto;
+  border-radius: 7px;
+  background: rgba(35, 139, 99, .08);
+  white-space: pre;
+}
+
+.chat-bubble pre code {
+  padding: 0;
+  background: transparent;
 }
 
 .chat-user .chat-bubble {
@@ -176,6 +247,7 @@
 }
 
 .suggestion-area {
+  flex-shrink: 0;
   padding: 14px 0 16px;
   border-top: 1px solid #F0F3F1;
 }
@@ -195,13 +267,13 @@
 }
 
 .suggestion-chips button {
-  min-height: 38px;
-  padding: 0 14px;
+  min-height: 42px;
+  padding: 0 15px;
   border: 1px solid #D8E9DE;
   border-radius: 30px;
   color: #377858;
   background: #FBFDFC;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .suggestion-chips button:hover {
@@ -210,6 +282,7 @@
 
 .chat-composer {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 10px;
   padding: 7px;
@@ -222,12 +295,12 @@
 .chat-composer input {
   flex: 1;
   min-width: 0;
-  height: 46px;
-  padding: 0 12px;
+  height: 50px;
+  padding: 0 14px;
   border: 0;
   outline: 0;
   color: #29483B;
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .chat-composer input::placeholder {
@@ -235,7 +308,7 @@
 }
 
 .send-button {
-  min-height: 42px;
+  min-height: 46px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -245,7 +318,7 @@
   border-radius: 9px;
   color: white;
   background: #20865F;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
 }
 
@@ -261,12 +334,13 @@
 
 .assistant-disclaimer {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
   gap: 7px;
   margin: 13px 0 0;
   color: #A0AAA4;
-  font-size: 10px;
+  font-size: 11px;
   text-align: center;
 }
 

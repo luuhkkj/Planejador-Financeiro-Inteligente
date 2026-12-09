@@ -1,7 +1,7 @@
 /*Planning*/
 
 .planning-summary {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .planning-summary .stat-card {
@@ -177,6 +177,225 @@
   flex-direction: column;
   gap: 16px;
   margin-top: 17px;
+}
+
+/*Installment debts*/
+
+.debt-card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+}
+
+.debt-card {
+  min-width: 0;
+  padding: 20px;
+}
+
+.debt-card-heading {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-bottom: 20px;
+}
+
+.debt-icon {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 11px;
+  color: #27875E;
+  background: #EAF5EE;
+}
+
+.debt-icon .icon-slot {
+  width: 21px;
+  height: 21px;
+}
+
+.debt-card-heading > div {
+  min-width: 0;
+  flex: 1;
+}
+
+.debt-card-heading h2 {
+  overflow: hidden;
+  margin: 0;
+  color: #254137;
+  font-family: Manrope, sans-serif;
+  font-size: 14px;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.debt-card-heading p {
+  margin: 4px 0 0;
+  color: #87958D;
+  font-size: 10px;
+}
+
+.debt-status {
+  padding: 5px 8px;
+  border-radius: 20px;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.debt-status-paid {
+  color: #247650;
+  background: #DDF3E6;
+}
+
+.debt-status-overdue {
+  color: #B44D4D;
+  background: #FCE9E9;
+}
+
+.debt-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #EFF2F0;
+}
+
+.debt-metrics div,
+.debt-progress-amounts span {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.debt-metrics span {
+  color: #87958D;
+  font-size: 9px;
+}
+
+.debt-metrics strong {
+  color: #254138;
+  font-size: 12px;
+}
+
+.debt-progress {
+  padding-top: 15px;
+}
+
+.debt-progress-label,
+.debt-progress-amounts {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.debt-progress-label {
+  margin-bottom: 9px;
+  color: #254138;
+  font-size: 11px;
+}
+
+.debt-progress-label span {
+  color: #27875E;
+  font-weight: 800;
+}
+
+.debt-progress .progress-track {
+  height: 9px;
+}
+
+.debt-progress-amounts {
+  margin-top: 12px;
+}
+
+.debt-progress-amounts span {
+  color: #87958D;
+  font-size: 9px;
+}
+
+.debt-progress-amounts strong {
+  color: #254138;
+  font-size: 12px;
+}
+
+.debt-remaining-note {
+  margin: 12px 0 0;
+  color: #78877F;
+  font-size: 10px;
+}
+
+.debt-near-finish {
+  color: #27875E;
+  font-weight: 700;
+}
+
+.debt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 17px;
+  padding-top: 14px;
+  border-top: 1px solid #EFF2F0;
+}
+
+.debt-actions .button {
+  min-height: 36px;
+  padding: 0 11px;
+  font-size: 10px;
+}
+
+.debt-actions .text-action {
+  margin-left: auto;
+}
+
+.debt-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 44px 20px;
+  text-align: center;
+}
+
+.debt-empty-state > .icon-slot {
+  width: 30px;
+  height: 30px;
+  color: #27875E;
+}
+
+.debt-empty-state h2 {
+  margin: 13px 0 5px;
+  color: #254137;
+  font-family: Manrope, sans-serif;
+  font-size: 15px;
+}
+
+.debt-empty-state p {
+  max-width: 360px;
+  margin: 0;
+  color: #87958D;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.debt-installment-preview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 12px;
+  border-radius: 9px;
+  color: #78877F;
+  background: #F6FAF7;
+  font-size: 10px;
+}
+
+.debt-installment-preview strong {
+  color: #174C3C;
+  font-size: 13px;
 }
 
 .priority-alta {

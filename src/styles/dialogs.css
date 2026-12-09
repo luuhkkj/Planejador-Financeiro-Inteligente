@@ -73,8 +73,53 @@
   margin: 0;
 }
 
+.modal-form .form-error {
+  margin: 0;
+  color: #B44D4D;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
 .modal-form input, .modal-form select {
   margin-top: 1px;
+}
+
+.recurring-toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #E3EBE6;
+  border-radius: 9px;
+  background: #F8FAF8;
+  cursor: pointer;
+}
+
+.modal-form .recurring-toggle input[type='checkbox'] {
+  width: 17px;
+  min-height: 17px;
+  flex: 0 0 17px;
+  margin: 2px 0 0;
+  padding: 0;
+  accent-color: #23996A;
+}
+
+.recurring-toggle span {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.recurring-toggle strong {
+  color: #365147;
+  font-size: 11px;
+}
+
+.recurring-toggle small {
+  color: #7A8981;
+  font-size: 9px;
+  font-weight: 400;
+  line-height: 1.4;
 }
 
 .form-two-cols {

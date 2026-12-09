@@ -206,6 +206,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 }
 
 .page-header {
+  width: 100%;
   min-height: 132px;
   max-width: 1600px;
   margin: 0 auto;
