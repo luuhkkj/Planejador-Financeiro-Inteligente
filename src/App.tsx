@@ -113,11 +113,12 @@ function normalizeFutureRecurringTransactions(
 ) {
   const normalized: Transaction[] = transactions.map((item) => {
     const occurrenceDate = item.recurringOccurrenceDate ?? item.date
-    return item.recurringId &&
-      occurrenceDate > today &&
-      item.status !== 'pending'
-      ? { ...item, status: 'pending' as const }
-      : item
+      return item.recurringId &&
+        occurrenceDate > today &&
+        item.date > today &&
+        item.status !== 'pending'
+        ? { ...item, status: 'pending' as const }
+        : item
   })
   const occurrenceGroups = new Map<string, number[]>()
   normalized.forEach((item, index) => {
@@ -380,6 +381,7 @@ export default function App() {
   const currentMonthInstallmentForecast = getMonthlyDebtForecast(
     installmentDebts,
     currentMonthKey,
+    today,
   )
   const recurringForecast = getRecurringForecastForMonth(
     recurringTransactions,
@@ -391,6 +393,7 @@ export default function App() {
   const selectedMonthInstallmentForecast = getMonthlyDebtForecast(
     installmentDebts,
     selectedMonth,
+    today,
   )
   const selectedMonthRecurringPlan = getRecurringPlanForMonth(
     recurringTransactions,
@@ -570,8 +573,8 @@ export default function App() {
     recurringId: string,
     occurrenceDate: string,
   ) {
-    if (!isValidDate(occurrenceDate) || occurrenceDate > today) {
-      setToast('Só é possível confirmar uma ocorrência prevista até hoje.')
+    if (!isValidDate(occurrenceDate)) {
+      setToast('Data da ocorrência inválida.')
       return
     }
     const recurring = recurringTransactions.find(
@@ -583,6 +586,14 @@ export default function App() {
     }
     if (recurring.skippedDates?.includes(occurrenceDate)) {
       setToast('Reative a ocorrência antes de marcá-la como paga.')
+      return
+    }
+        if (
+      occurrenceDate > today &&
+      !window.confirm(
+        `Essa ocorrência está prevista para ${dateBR(occurrenceDate)}. Confirmar agora, antes da data?`,
+      )
+    ) {
       return
     }
     const occurrenceKey = `${recurringId}:${occurrenceDate}`
@@ -1045,15 +1056,74 @@ export default function App() {
       return
     }
 
+    if (
+      !window.confirm(
+        `Excluir "${transaction.description}"? Essa ação não pode ser desfeita.`,
+      )
+    ) {
+      transactionActionLocks.current.delete(id)
+      return
+    }
     setTransactions((current) => current.filter((item) => item.id !== id))
     setToast('Movimentação removida.')
+
   }
+
   function deleteRecurringTransaction(id: string) {
+    const recurring = recurringTransactions.find((item) => item.id === id)
+    if (!recurring) return
+    if (
+      !window.confirm(
+        `Encerrar "${recurring.description}"? As previsões dos próximos meses deixam de existir. Lançamentos já confirmados continuam no histórico.`,
+      )
+    ) {
+      return
+    }
     setRecurringTransactions((current) =>
       current.filter((item) => item.id !== id),
     )
     setToast('Recorrência encerrada. Os lançamentos anteriores foram mantidos.')
   }
+  function updateRecurringAmount(id: string) {
+    const recurring = recurringTransactions.find((item) => item.id === id)
+    if (!recurring) return
+    const answer = window.prompt(
+      `Novo valor mensal de "${recurring.description}" (atual: ${currency(recurring.amount)}).\nOcorrências já confirmadas não mudam.`,
+      String(recurring.amount).replace('.', ','),
+    )
+    if (answer === null) return
+    const parsed = Math.round(Number(answer.replace(',', '.')) * 100) / 100
+    if (!Number.isFinite(parsed) || parsed <= 0) {
+      setToast('Informe um valor válido maior que zero.')
+      return
+    }
+    setRecurringTransactions((current) =>
+      current.map((item) =>
+        item.id === id ? { ...item, amount: parsed } : item,
+      ),
+    )
+    setToast('Valor atualizado para as próximas ocorrências.')
+  }
+
+  function deleteGoal(id: string) {
+    const goal = goals.find((item) => item.id === id)
+    if (!goal) return
+    const contributed =
+      (goal.contributions ?? []).reduce(
+        (sum, item) => sum + Math.round(item.amount * 100),
+        0,
+      ) / 100
+    if (
+      !window.confirm(
+        `Excluir a meta "${goal.name}"? Os aportes registrados (${currency(contributed)}) voltam para o saldo disponível.`,
+      )
+    ) {
+      return
+    }
+    setGoals((current) => current.filter((item) => item.id !== id))
+    setToast('Meta excluída.')
+  }
+
   function exportData() {
     const data = {
       exportedAt: new Date().toISOString(),
@@ -1094,6 +1164,14 @@ export default function App() {
         !importedGoals.every(isGoal)
       ) {
         throw new Error('Arquivo inválido')
+      }
+
+      if (
+        !window.confirm(
+          'Importar este backup substitui todos os dados atuais. Deseja continuar?',
+        )
+      ) {
+        return
       }
 
       setTransactions(
@@ -1179,6 +1257,7 @@ export default function App() {
             onSkipOccurrence={skipRecurringOccurrence}
             onRestoreOccurrence={restoreRecurringOccurrence}
             onDeleteRecurring={deleteRecurringTransaction}
+            onEditRecurring={updateRecurringAmount}
           />
         )}
         {activePage === 'planning' && (
@@ -1196,6 +1275,7 @@ export default function App() {
             installmentForecast={selectedMonthInstallmentForecast}
             goalContributions={selectedMonthGoalContributions}
             goals={goals}
+            today={today}
             onGoGoals={() => setActivePage('goals')}
           />
         )}
@@ -1219,6 +1299,7 @@ export default function App() {
             }}
             onAddContribution={setGoalContributionId}
             onRemoveContribution={undoGoalContribution}
+            onDeleteGoal={deleteGoal}
           />
         )}
         {activePage === 'simulator' && <SimulatorPage balance={currentMonthProjectedBalance} />}

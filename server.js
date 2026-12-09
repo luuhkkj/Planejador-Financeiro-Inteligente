@@ -296,7 +296,11 @@ async function answerWithGemini(messages, financialContext) {
                 : message.content,
             }],
           })),
-        generationConfig: { temperature: 0.6, maxOutputTokens: 900 },
+          generationConfig: {
+          temperature: 0.6,
+          maxOutputTokens: 2048,
+          thinkingConfig: { thinkingBudget: 0 },
+        },
       }),
     })
   } catch {

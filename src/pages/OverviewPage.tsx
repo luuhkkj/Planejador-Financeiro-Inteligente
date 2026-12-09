@@ -104,6 +104,7 @@ export function OverviewPage({
       const installmentForecast = getMonthlyDebtForecast(
         installmentDebts,
         month.key,
+        today,
       )
       if (forecast.count > 0 || installmentForecast > 0) {
         totals.set(
@@ -153,6 +154,10 @@ export function OverviewPage({
       }))
       .sort((a, b) => b.amount - a.amount)
   }, [transactions, selectedMonth])
+  const categoriesTotal = expenseCategories.reduce(
+    (sum, item) => sum + item.amount,
+    0,
+  )
   const recent = transactions
     .filter((item) => item.status !== 'pending')
     .sort((a, b) => b.date.localeCompare(a.date))
@@ -252,7 +257,7 @@ export function OverviewPage({
                     />
                     <span>{item.category}</span>
                     <strong>
-                      {Math.round((item.amount / expenses) * 100)}%
+                      {Math.round((item.amount / categoriesTotal) * 100)}%
                     </strong>
                   </div>
                 ))}

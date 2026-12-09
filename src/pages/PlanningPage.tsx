@@ -7,6 +7,21 @@ import {
 } from '../components/Common'
 import { currency } from '../utils/finance'
 
+const priorityOrder: Record<Goal['priority'], number> = {
+  Alta: 0,
+  Média: 1,
+  Baixa: 2,
+}
+
+function monthsUntil(today: string, deadline: string) {
+  const [todayYear, todayMonth] = today.split('-').map(Number)
+  const [deadlineYear, deadlineMonth] = deadline.split('-').map(Number)
+  return Math.max(
+    1,
+    (deadlineYear - todayYear) * 12 + (deadlineMonth - todayMonth),
+  )
+}
+
 export function PlanningPage({
   income,
   expenses,
@@ -18,6 +33,7 @@ export function PlanningPage({
   goalContributions,
   pendingRecurring,
   goals,
+  today,
   onGoGoals,
 }: {
   income: number
@@ -30,10 +46,25 @@ export function PlanningPage({
   goalContributions: number
   pendingRecurring: { income: number; expenses: number }
   goals: Goal[]
+  today: string
   onGoGoals: () => void
 }) {
   const plannedResult = plannedIncome - plannedExpenses
   const afterGoalContributions = plannedResult - goalContributions
+  const goalPlans = goals
+    .filter((goal) => goal.current < goal.target)
+    .map((goal) => {
+      const remaining = Math.round((goal.target - goal.current) * 100) / 100
+      const months = monthsUntil(today, goal.deadline)
+      return {
+        goal,
+        remaining,
+        months,
+        monthly: Math.ceil((remaining / months) * 100) / 100,
+      }
+    })
+    .sort((a, b) => priorityOrder[a.goal.priority] - priorityOrder[b.goal.priority])
+  const monthlyNeeded = goalPlans.reduce((sum, item) => sum + item.monthly, 0)
   const allocations =
     afterGoalContributions > 0
       ? [
@@ -215,6 +246,40 @@ export function PlanningPage({
           </div>
         </article>
       </section>
+        <article className='panel planning-breakdown'>
+        <div className='panel-heading'>
+          <div>
+            <h2>Quanto guardar por mês em cada meta</h2>
+            <p>Calculado pelo valor que falta e pelo prazo de cada meta.</p>
+          </div>
+        </div>
+        {goalPlans.length ? (
+          <>
+            {goalPlans.map(({ goal, remaining, months, monthly }) => (
+              <div className='breakdown-row' key={goal.id}>
+                <span>
+                  {goal.name} · {goal.priority} · faltam {currency(remaining)}{' '}
+                  em {months} {months === 1 ? 'mês' : 'meses'}
+                </span>
+                <strong>{currency(monthly)}/mês</strong>
+              </div>
+            ))}
+            <div className='breakdown-row breakdown-total'>
+              <span>Total mensal para cumprir todos os prazos</span>
+              <strong>{currency(monthlyNeeded)}</strong>
+            </div>
+            {monthlyNeeded > afterGoalContributions && (
+              <div className='breakdown-footnote'>
+                Esse total é maior que o resultado planejado após aportes (
+                {currency(afterGoalContributions)}). Considere ampliar prazos
+                ou priorizar as metas de prioridade Alta.
+              </div>
+            )}
+          </>
+        ) : (
+          <div className='empty-state'>Nenhuma meta em andamento.</div>
+        )}
+      </article>
       <section className='panel planning-goals-panel'>
         <div className='panel-heading'>
           <div>

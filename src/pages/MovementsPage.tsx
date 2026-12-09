@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { IconCheck, IconTrash, IconX } from '@tabler/icons-react'
+import { IconCheck, IconEdit, IconTrash, IconX } from '@tabler/icons-react'
 import type {
   RecurringTransaction,
   Transaction,
@@ -29,6 +29,7 @@ export function MovementsPage({
   onSkipOccurrence,
   onRestoreOccurrence,
   onDeleteRecurring,
+  onEditRecurring,
 }: {
   transactions: Transaction[]
   recurringTransactions: RecurringTransaction[]
@@ -42,6 +43,7 @@ export function MovementsPage({
   onSkipOccurrence: (recurringId: string, occurrenceDate: string) => void
   onRestoreOccurrence: (recurringId: string, occurrenceDate: string) => void
   onDeleteRecurring: (id: string) => void
+  onEditRecurring: (id: string) => void
 }) {
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('Todas as categorias')
@@ -315,9 +317,7 @@ export function MovementsPage({
                           <IconX size={12} />
                           Desfazer
                         </button>
-                      ) : occurrenceDate &&
-                        occurrenceDate <= today &&
-                        !isSkipped ? (
+                      ) : occurrenceDate && !isSkipped ? (
                         <>
                           <button
                             className='text-action'
@@ -329,15 +329,17 @@ export function MovementsPage({
                             Marcar como{' '}
                             {item.type === 'Entrada' ? 'recebido' : 'pago'}
                           </button>
-                          <button
-                            className='text-action danger-action'
-                            onClick={() =>
-                              onSkipOccurrence(item.id, occurrenceDate)
-                            }
-                          >
-                            <IconX size={13} />
-                            Não ocorreu
-                          </button>
+                          {occurrenceDate <= today && (
+                            <button
+                              className='text-action danger-action'
+                              onClick={() =>
+                                onSkipOccurrence(item.id, occurrenceDate)
+                              }
+                            >
+                              <IconX size={13} />
+                              Não ocorreu
+                            </button>
+                          )}
                         </>
                       ) : isSkipped ? (
                         <button
@@ -350,6 +352,13 @@ export function MovementsPage({
                           Reativar
                         </button>
                       ) : null}
+                      <button
+                        className='text-action'
+                        onClick={() => onEditRecurring(item.id)}
+                      >
+                        <IconEdit size={13} />
+                        Editar valor
+                      </button>
                       <button
                         className='text-action danger-action'
                         onClick={() => onDeleteRecurring(item.id)}

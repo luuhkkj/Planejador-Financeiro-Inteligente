@@ -9,6 +9,11 @@ import type {
 import { Icon, Modal } from './Common'
 import { currency, dateForMonth, todayISO } from '../utils/finance'
 
+function oneYearFromToday() {
+  const [year, month, day] = todayISO().split('-').map(Number)
+  return dateForMonth(year + 1, month, day)
+}
+
 export function GoalContributionModal({
   goal,
   onClose,
@@ -500,8 +505,9 @@ export function GoalModal({
   const [name, setName] = useState(initialGoal?.name ?? '')
   const [target, setTarget] = useState(initialGoal?.target.toString() ?? '')
   const [current, setCurrent] = useState(initialGoal?.current.toString() ?? '0')
+  const [error, setError] = useState('')
   const [deadline, setDeadline] = useState(
-    initialGoal?.deadline ?? '2027-12-31',
+    initialGoal?.deadline ?? oneYearFromToday(),
   )
   const [priority, setPriority] = useState<Goal['priority']>(
     initialGoal?.priority ?? 'Média',
@@ -510,13 +516,20 @@ export function GoalModal({
     event.preventDefault()
     const targetValue = Number(target)
     const currentValue = Number(current)
-    if (
-      !name.trim() ||
-      targetValue <= 0 ||
-      currentValue < 0 ||
-      currentValue > targetValue
-    )
+
+    if (!name.trim() || !(targetValue > 0) || currentValue < 0) {
+      setError('Confira o nome e os valores informados.')
       return
+    }
+    if (currentValue > targetValue) {
+      setError(
+        initialGoal
+          ? `O valor desejado não pode ser menor que o já guardado (${currency(currentValue)}).`
+          : 'O valor já economizado não pode ser maior que o valor desejado.',
+      )
+      return
+    }
+    setError('')
     onSave({
       name: name.trim(),
       target: targetValue,
@@ -596,6 +609,11 @@ export function GoalModal({
             </select>
           </label>
         </div>
+        {error && (
+          <p className='form-error' role='alert'>
+            {error}
+          </p>
+        )}
         <div className='modal-actions'>
           <button
             type='button'

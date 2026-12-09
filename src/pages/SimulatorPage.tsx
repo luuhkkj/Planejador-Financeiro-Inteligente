@@ -7,7 +7,9 @@ export function SimulatorPage({ balance }: { balance: number }) {
   const [newExpense, setNewExpense] = useState(300)
   const [extraSavings, setExtraSavings] = useState(0)
   const [months, setMonths] = useState(8)
-  const simulatedBalance = balance + incomeChange - newExpense - extraSavings
+  const monthlyGoalContribution = extraSavings / months
+  const simulatedBalance =
+    balance + incomeChange - newExpense - monthlyGoalContribution
   const difference = simulatedBalance - balance
   const safeMax = Math.max(Math.abs(balance), Math.abs(simulatedBalance), 1)
   const barHeight = (value: number) =>
@@ -62,7 +64,7 @@ export function SimulatorPage({ balance }: { balance: number }) {
             />
           </div>
           <label className='field-label' htmlFor='extra-savings'>
-            Valor adicional para uma meta
+            Valor total que deseja juntar (R$)
           </label>
           <div className='input-with-prefix'>
             <span>R$</span>
@@ -107,7 +109,7 @@ export function SimulatorPage({ balance }: { balance: number }) {
             </span>
           </div>
           <div className='impact-main'>
-            <span>Resultado mensal estimado</span>
+            <span>Saldo projetado ao fim do mês</span>
             <div className='impact-numbers'>
               <strong>{currency(balance)}</strong>
               <span>→</span>
@@ -153,9 +155,9 @@ export function SimulatorPage({ balance }: { balance: number }) {
             <span>Prazo selecionado</span>
             <strong>{months} meses</strong>
             <span>
-              Valor mensal necessário para formar uma reserva de R$ 1.000:
+              Aporte mensal necessário para juntar {currency(extraSavings)}:
             </span>
-            <strong>{currency(1000 / months)}</strong>
+            <strong>{currency(extraSavings / months)}</strong>
           </div>
         </article>
       </section>
@@ -167,7 +169,7 @@ export function SimulatorPage({ balance }: { balance: number }) {
           <span className='insight-kicker'>LEITURA DO CENÁRIO</span>
           <h3>
             {simulatedBalance < 0
-              ? 'Atenção: este cenário deixa o resultado do mês negativo.'
+              ? 'Atenção: este cenário deixa o saldo projetado negativo.'
               : simulatedBalance === 0
                 ? 'Este cenário usa toda a margem disponível do mês.'
               : difference < 0

@@ -102,7 +102,9 @@ export function getRemainingDebtAmount(debt: InstallmentDebt) {
 export function getMonthlyDebtForecast(
   debts: InstallmentDebt[],
   month: string,
+  today = '',
 ) {
+  const includeOverdue = today !== '' && month === monthKey(today)
   const totalCents = debts.reduce((sum, debt) => {
     let debtCents = 0
     for (
@@ -111,7 +113,8 @@ export function getMonthlyDebtForecast(
       installmentNumber += 1
     ) {
       const offset = installmentNumber - debt.paidInstallments - 1
-      if (monthKey(getInstallmentDueDate(debt, offset)) === month) {
+      const dueMonth = monthKey(getInstallmentDueDate(debt, offset))
+      if (dueMonth === month || (includeOverdue && dueMonth < month)) {
         debtCents += Math.round(
           getInstallmentAmount(debt, installmentNumber) * 100,
         )

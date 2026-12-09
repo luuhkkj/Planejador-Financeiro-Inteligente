@@ -8,12 +8,14 @@ export function GoalsPage({
   onEditGoal,
   onAddContribution,
   onRemoveContribution,
+  onDeleteGoal,
 }: {
   goals: Goal[]
   onAddGoal: () => void
   onEditGoal: (id: string) => void
   onAddContribution: (id: string) => void
   onRemoveContribution: (goalId: string, contributionId: string) => void
+  onDeleteGoal: (id: string) => void
 }) {
   const totalSaved = goals.reduce((sum, goal) => sum + goal.current, 0)
   const totalTarget = goals.reduce((sum, goal) => sum + goal.target, 0)
@@ -72,6 +74,12 @@ export function GoalsPage({
                     onClick={() => onEditGoal(goal.id)}
                   >
                     Editar
+                  </button>
+                  <button
+                    className='text-action danger-action'
+                    onClick={() => onDeleteGoal(goal.id)}
+                  >
+                    Excluir
                   </button>
                 </div>
               </div>
