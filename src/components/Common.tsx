@@ -48,6 +48,9 @@ import {
   IconTrash,
   IconCash,
   IconCheck,
+  IconChevronLeft,
+  IconChevronRight,
+  IconCurrentLocation,
 } from '@tabler/icons-react'
 
 type MonthlyBalance = {
@@ -240,6 +243,7 @@ export function PageHeader({
   onAddDebt,
   selectedMonth,
   onMonthChange,
+  pastMonths,
 }: {
   page: Page
   onMenu: () => void
@@ -247,6 +251,7 @@ export function PageHeader({
   onAddDebt: () => void
   selectedMonth: string
   onMonthChange: (month: string) => void
+  pastMonths: string[]
 }) {
   const [currentTime, setCurrentTime] = useState(() => new Date())
   useEffect(() => {
@@ -261,12 +266,30 @@ export function PageHeader({
       : hour >= 12 && hour < 18
         ? 'Boa tarde!'
         : 'Boa noite!'
-  const availableMonths = Array.from({ length: 4 }, (_, index) => {
+    const windowMonths = Array.from({ length: 4 }, (_, index) => {
     const date = new Date()
     date.setDate(1)
     date.setMonth(date.getMonth() + index)
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
   })
+  const currentMonth = windowMonths[0]
+  const allMonths = Array.from(
+    new Set([...pastMonths, ...windowMonths, selectedMonth]),
+  ).sort()
+  const selectedIndex = allMonths.indexOf(selectedMonth)
+  const mainMonths = allMonths.filter(
+    (value) => value >= currentMonth || value === selectedMonth,
+  )
+  const previousMonths = allMonths
+    .filter((value) => value < currentMonth)
+    .reverse()
+  const formatMonth = (value: string) => {
+    const [year, monthNumber] = value.split('-').map(Number)
+    return new Intl.DateTimeFormat('pt-BR', {
+      month: 'long',
+      year: 'numeric',
+    }).format(new Date(year, monthNumber - 1, 1))
+  }
   const [selectedYear, selectedMonthNumber] = selectedMonth.split('-').map(Number)
   const selectedMonthLabel = new Intl.DateTimeFormat('pt-BR', {
     month: 'long',
@@ -297,26 +320,69 @@ export function PageHeader({
           page === 'movements' ||
           page === 'income' ||
           page === 'planning') && (
-          <label className='month-select'>
-            <Icon src='/icons/calendar.svg' />
-            <select
-              value={selectedMonth}
-              onChange={(event) => onMonthChange(event.target.value)}
-              aria-label='Selecionar mês'
+                    <>
+            <button
+              type='button'
+              className='icon-button'
+              aria-label='Mês anterior'
+              disabled={selectedIndex <= 0}
+              onClick={() => onMonthChange(allMonths[selectedIndex - 1])}
             >
-              {availableMonths.map((value) => {
-                const [year, monthNumber] = value.split('-').map(Number)
-                return (
+              <IconChevronLeft size={16} />
+            </button>
+            <label className='month-select'>
+              <Icon src='/icons/calendar.svg' />
+              <select
+                value={selectedMonth}
+                onChange={(event) => onMonthChange(event.target.value)}
+                aria-label='Selecionar mês'
+              >
+                {mainMonths.map((value) => (
                   <option key={value} value={value}>
-                    {new Intl.DateTimeFormat('pt-BR', {
-                      month: 'long',
-                      year: 'numeric',
-                    }).format(new Date(year, monthNumber - 1, 1))}
+                    {formatMonth(value)}
                   </option>
-                )
-              })}
-            </select>
-          </label>
+                ))}
+              </select>
+            </label>
+            <button
+              type='button'
+              className='icon-button'
+              aria-label='Próximo mês'
+              disabled={selectedIndex >= allMonths.length - 1}
+              onClick={() => onMonthChange(allMonths[selectedIndex + 1])}
+            >
+              <IconChevronRight size={16} />
+            </button>
+            {previousMonths.length > 0 && (
+              <label className='month-select'>
+                <select
+                  value=''
+                  onChange={(event) => onMonthChange(event.target.value)}
+                  aria-label='Meses anteriores'
+                >
+                  <option value='' disabled>
+                    Meses anteriores…
+                  </option>
+                  {previousMonths.map((value) => (
+                    <option key={value} value={value}>
+                      {formatMonth(value)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {selectedMonth !== currentMonth && (
+              <button
+                type='button'
+                className='icon-button'
+                title='Voltar ao mês atual'
+                aria-label='Voltar ao mês atual'
+                onClick={() => onMonthChange(currentMonth)}
+              >
+                <IconCurrentLocation size={16} />
+              </button>
+            )}
+          </>
         )}
         {(page === 'movements' || page === 'income') && (
           <button className='button button-primary' onClick={onAdd}>

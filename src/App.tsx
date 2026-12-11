@@ -235,6 +235,21 @@ function getGoalContributionsForMonth(goals: Goal[], month: string) {
   return totalCents / 100
 }
 
+function monthsBetween(earliest: string, current: string) {
+  const result: string[] = []
+  let [year, month] = earliest.split('-').map(Number)
+  const [currentYear, currentMonth] = current.split('-').map(Number)
+  while (year < currentYear || (year === currentYear && month < currentMonth)) {
+    result.push(`${year}-${String(month).padStart(2, '0')}`)
+    month += 1
+    if (month > 12) {
+      month = 1
+      year += 1
+    }
+  }
+  return result
+}
+
 export default function App() {
   const [activePage, setActivePage] = useState<Page>(() => {
     const storedPage = readStored<unknown>('compasso:active-page', 'overview')
@@ -363,6 +378,15 @@ export default function App() {
     .filter((item) => item.type === 'Saída')
     .reduce((sum, item) => sum + item.amount, 0)
   const currentMonthKey = monthKey(today)
+  const earliestDataMonth = [
+    ...transactions.map((item) =>
+      monthKey(item.recurringOccurrenceDate ?? item.date),
+    ),
+    ...recurringTransactions.map((item) => monthKey(item.startDate)),
+  ].sort()[0]
+  const pastMonths = earliestDataMonth
+    ? monthsBetween(earliestDataMonth, currentMonthKey)
+    : []
   const currentAccountBalance =
     getAccountBalanceAtDate(transactions, today) -
     getGoalContributionsThroughDate(goals, today)
@@ -1223,6 +1247,7 @@ export default function App() {
           onAddDebt={() => setDebtModal(true)}
           selectedMonth={selectedMonth}
           onMonthChange={setSelectedMonth}
+          pastMonths={pastMonths}
         />
         {activePage === 'overview' && (
           <OverviewPage
